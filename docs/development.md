@@ -23,7 +23,8 @@ run and look at the app.
 3. Run **View usage** in the palette. Edits to `.luau` files reload in place.
 4. Use Rune's `--fixture`/story tooling to inspect preview states without a live server:
    the dialog accepts preview data with `load = "ready" | "loading" | "signed-out" | "failed"`,
-   plus `model` and `credits`.
+   plus `model` and `credits`. [docs/screenshots.md](screenshots.md) explains how the images in
+   `docs/images/` were captured from those story variants.
 
 ## Editing rules
 

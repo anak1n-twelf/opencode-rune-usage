@@ -15,6 +15,10 @@
 
 </div>
 
+<p align="center">
+  <img src="docs/images/usage-dialog.png" alt="Usage dialog with OpenCode Go windows and Console budgets" width="640">
+</p>
+
 OpenCode Rune Usage is a standalone copy of the built-in [`plugins/usage`](https://github.com/anomalyco/opencode-rune/tree/dev/plugins/usage) `--!strict` Luau plugin from [OpenCode (Rune)](https://github.com/anomalyco/opencode-rune). It shows the OpenCode Go allowance and the Console budgets in a native dialog, with the same typography, tokens, icons and state machine as the app.
 
 - **Native UI.** Built with `ui.*` nodes and host services. No DOM, CSS, JavaScript or second window.
@@ -36,15 +40,23 @@ The dialog is a normal Rune dialog: host-drawn chrome, host typography and seman
 
 ### OpenCode Go windows
 
-The **Usage** section shows the three Go windows — **rolling**, **weekly** and **monthly** — with the share used and the time until reset. A read that is still in progress keeps the cached numbers on screen; countdowns tick at the next minute boundary instead of waking the UI every frame.
+The **Usage** section shows the three Go windows — **rolling**, **weekly** and **monthly** — with the share used and the time until reset. A read that is still in progress keeps the cached numbers on screen; countdowns tick at the next minute boundary instead of waking the UI every frame. The same dialog follows the app theme:
+
+<p align="center">
+  <img src="docs/images/usage-dialog-light.png" alt="Usage dialog in the light theme" width="480">
+</p>
 
 ### Console budgets
 
 The **Console** section lists the workspace budgets ordered by what stops you first. Each row shows the label (all spend, vendors, price floor, picked models or each model), the spent amount, remaining budget, coverage, sharing scope and notes such as *runs out first*, *paused* or *includes web search*.
 
 - A danger callout appears when paid models are paused or the workspace is out of credits.
+
+![Out of credits callout](docs/images/usage-out-of-credits.png)
 - When a budget is reached, **Other models still work** (or **Each model has its own …**) suggests a model with room and a **Switch model** button.
 - The footer shows the next reset time and a **View details** link that opens the workspace usage page in your browser.
+
+![Reached budget](docs/images/usage-budget-reached.png)
 
 ### Model badges
 
@@ -57,6 +69,8 @@ Paid models show the tightest applicable budget left next to their name in the m
 ### Localisation
 
 Every user-facing string goes through the `I18n` service. The repo includes `locales/en.json` and `locales/es.json`; other languages fall back to the host's English messages.
+
+![Signed-out state](docs/images/usage-signed-out.png)
 
 ## Installation
 
@@ -150,6 +164,7 @@ Read [docs/development.md](docs/development.md) for the local workflow.
 | [Development](docs/development.md) | Checks, hot reload, localisation, release |
 | [Privacy](docs/privacy.md) | Data inventory and network calls |
 | [Troubleshooting](docs/troubleshooting.md) | Common problems and fixes |
+| [Screenshots](docs/screenshots.md) | How the images were produced |
 | [Contributing](CONTRIBUTING.md) | Issues, pull requests, style |
 | [Security](SECURITY.md) | Reporting a vulnerability |
 | [Changelog](CHANGELOG.md) | Release history |

@@ -15,6 +15,10 @@
 
 </div>
 
+<p align="center">
+  <img src="docs/images/usage-dialog.png" alt="Diálogo Usage con ventanas de OpenCode Go y presupuestos de Console" width="640">
+</p>
+
 OpenCode Rune Usage es una copia independiente del plugin integrado [`plugins/usage`](https://github.com/anomalyco/opencode-rune/tree/dev/plugins/usage) en `--!strict` Luau de [OpenCode (Rune)](https://github.com/anomalyco/opencode-rune). Muestra la cuota de OpenCode Go y los presupuestos de Console en un diálogo nativo, con la tipografía, los tokens, los iconos y la máquina de estados de la propia app.
 
 - **UI nativa.** Nodos `ui.*` y servicios del host. Nada de DOM, CSS, JavaScript ni ventanas aparte.
@@ -36,15 +40,23 @@ El diálogo es un diálogo Rune normal: chrome del host, tipografía del host y 
 
 ### Ventanas de OpenCode Go
 
-La sección **Uso** muestra las tres ventanas Go — **rodante**, **semanal** y **mensual** — con el porcentaje usado y el tiempo hasta el reinicio. Una lectura en curso conserva en pantalla los datos en caché; las cuentas atrás avanzan en el siguiente minuto, sin despertar la UI en cada frame.
+La sección **Uso** muestra las tres ventanas Go — **rodante**, **semanal** y **mensual** — con el porcentaje usado y el tiempo hasta el reinicio. Una lectura en curso conserva en pantalla los datos en caché; las cuentas atrás avanzan en el siguiente minuto, sin despertar la UI en cada frame. El mismo diálogo sigue el tema de la app:
+
+<p align="center">
+  <img src="docs/images/usage-dialog-light.png" alt="Diálogo Usage en tema claro" width="480">
+</p>
 
 ### Presupuestos de Console
 
 La sección **Console** lista los presupuestos del workspace ordenados por lo que te frena primero. Cada fila muestra la etiqueta (todo el gasto, proveedores, precio mínimo, modelos elegidos o cada modelo), lo gastado, lo que queda, la cobertura, el ámbito y notas como *se agota primero*, *pausado* o *incluye búsqueda web*.
 
 - Aparece un aviso de peligro cuando los modelos de pago están pausados o al workspace se le acabaron los créditos.
+
+![Aviso de créditos agotados](docs/images/usage-out-of-credits.png)
 - Al agotarse un presupuesto, **Otros modelos siguen funcionando** (o **Cada modelo tiene su propio …**) sugiere un modelo con hueco y ofrece **Cambiar modelo**.
 - El pie muestra el próximo reinicio y **Ver detalles**, que abre la página de uso del workspace en el navegador.
+
+![Presupuesto agotado](docs/images/usage-budget-reached.png)
 
 ### Insignias en modelos
 
@@ -57,6 +69,8 @@ Los modelos de pago muestran el presupuesto más ajustado que les queda junto al
 ### Localización
 
 Toda cadena visible pasa por el servicio `I18n`. El repo incluye `locales/en.json` y `locales/es.json`; los demás idiomas caen a los mensajes ingleses del host.
+
+![Estado sin sesión](docs/images/usage-signed-out.png)
 
 ## Instalación
 
@@ -150,6 +164,7 @@ Más detalle en [docs/development.md](docs/development.md).
 | [Desarrollo](docs/development.md) | Comprobaciones, hot reload, localización, release |
 | [Privacidad](docs/privacy.md) | Inventario de datos y llamadas de red |
 | [Solución de problemas](docs/troubleshooting.md) | Problemas comunes |
+| [Capturas](docs/screenshots.md) | Cómo se generaron las imágenes |
 | [Contribuir](CONTRIBUTING.md) | Issues, PRs, estilo |
 | [Seguridad](SECURITY.md) | Reportar vulnerabilidades |
 | [Changelog](CHANGELOG.md) | Historial de versiones |
