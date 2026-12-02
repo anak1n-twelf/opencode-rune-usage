@@ -1,0 +1,16 @@
+node_modules/
+coverage/
+*.log
+.env
+.env.*
+!.env.example
+
+.DS_Store
+Thumbs.db
+
+.vscode/
+.idea/
+
+# Local Rune profiles and scratch output
+.rune/
+*.zip

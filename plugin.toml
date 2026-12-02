@@ -1,0 +1,8 @@
+#:schema ./plugin.schema.json
+# Standalone copy of anomalyco/opencode-rune's built-in Usage plugin.
+# The id differs from the built-in "usage": Rune refuses a user plugin that shadows a built-in id.
+id = "opencode-rune-usage"
+name = "Usage"
+version = "0.1.0"
+contract = "1.5"
+description = "OpenCode Go allowance and Console budgets in a native Rune dialog, with model badges."
