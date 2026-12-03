@@ -150,20 +150,18 @@ module.exports = plugin.defineWindow((ctx) => {
     ]);
   }
 
+  // A label that may wrap on a narrow popover or panel, and a value that never does: the two share the
+  // row instead of running past its edge, which is how the counts and the TPS figures used to get clipped.
   function detailRow(label, value) {
-    return ui.row({ key: label, gap: 16, justify: "between" }, [ui.text(label, ROW_LABEL), ui.text(value, ROW_VALUE)]);
+    return ui.row({ key: label, gap: 12, justify: "between" }, [
+      ui.text(label, { size: 12, color: "text-weak", wrap: true, grow: 1, shrink: true, minW: 0 }),
+      ui.text(value, { size: 12, color: "text-strong", tabular: true, textAlign: "end", noWrap: true }),
+    ]);
   }
 
-  function renderStatsPopover(_view, props) {
-    const sessionId = isTable(props.data) ? props.data.sessionId : undefined;
-    if (typeof sessionId !== "string") {
-      return undefined;
-    }
-    const [stats, turnTps] = statsFor(sessionId);
-    const _ = statsStore.changed.Version();
-    if (!stats) {
-      return popoverCard(ui.col({ pad: 12 }, [ui.shimmer(f.t("stats.title"), ROW_LABEL)]));
-    }
+  // The statistics on their own, without a card: the popover frames them and the side panel sets them
+  // under its own "This session" heading.
+  function statsContent(stats, turnTps, withTitle) {
     const rows = [];
     if (stats.llmMs > 0) {
       rows.push(detailRow(f.t("stats.llm"), SS.formatDuration(stats.llmMs)));
@@ -181,19 +179,35 @@ module.exports = plugin.defineWindow((ctx) => {
     if (sessionTps !== undefined) {
       rows.push(detailRow(f.t("stats.tps"), f.tps(sessionTps)));
     }
-    return popoverCard(
-      ui.col({ pad: 12, gap: 8, minW: 260 }, [
-        ui.row({ gap: 8, justify: "between", align: "center" }, [
-          ui.row({ gap: 6, align: "center" }, [
-            ui.icon("window-analytics", { color: "icon-weak" }),
-            ui.text(f.t("stats.title"), { size: 13, weight: "semibold", color: "text-strong" }),
-          ]),
-          ui.text(countsText(stats), ROW_LABEL),
+    const children = [];
+    if (withTitle) {
+      children.push(
+        ui.row({ gap: 6, align: "center", shrink: true, minW: 0 }, [
+          ui.icon("window-analytics", { color: "icon-weak" }),
+          ui.text(f.t("stats.title"), { size: 13, weight: "semibold", color: "text-strong", truncate: true }),
         ]),
-        ui.divider(),
-        ui.col({ gap: 6 }, rows),
-      ]),
-    );
+      );
+    }
+    // The counts keep their own line: beside the title they pushed it out of the popover and off the panel.
+    children.push(ui.text(countsText(stats), { size: 11, color: "text-weak", tabular: true }));
+    if (withTitle) {
+      children.push(ui.divider());
+    }
+    children.push(ui.col({ gap: 6 }, rows));
+    return ui.col({ gap: withTitle ? 8 : 10 }, children);
+  }
+
+  function renderStatsPopover(_view, props) {
+    const sessionId = isTable(props.data) ? props.data.sessionId : undefined;
+    if (typeof sessionId !== "string") {
+      return undefined;
+    }
+    const [stats, turnTps] = statsFor(sessionId);
+    const _ = statsStore.changed.Version();
+    if (!stats) {
+      return popoverCard(ui.col({ pad: 12 }, [ui.shimmer(f.t("stats.title"), ROW_LABEL)]));
+    }
+    return popoverCard(ui.col({ pad: 12 }, [statsContent(stats, turnTps, true)]));
   }
 
   // -------------------------------------------------------------------------------------------------------------
@@ -1292,13 +1306,17 @@ module.exports = plugin.defineWindow((ctx) => {
     children.push(ui.divider());
     children.push(renderUsage(view, props.width));
     if (props.sessionId) {
-      const stats = renderStatsPopover(view, { data: { sessionId: props.sessionId } });
-      if (stats) {
-        children.push(ui.divider());
-        children.push(
-          panelSection(f.t("section.session"), ui.frame({ radius: 8, border: "border-weak", fill: "surface-1" }, [stats])),
-        );
-      }
+      // The statistics go in bare: the section's own heading is the card here, and a frame around them
+      // only squeezed the rows until the values fell off the panel.
+      const [sessionStats, turnTps] = statsFor(props.sessionId);
+      const _ = statsStore.changed.Version();
+      children.push(ui.divider());
+      children.push(
+        panelSection(
+          f.t("section.session"),
+          sessionStats ? statsContent(sessionStats, turnTps, false) : ui.shimmer(f.t("stats.title"), ROW_LABEL),
+        ),
+      );
     }
     children.push(ui.divider());
     children.push(

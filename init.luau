@@ -128,23 +128,21 @@ return plugin.defineWindow(function(ctx)
 		}) })
 	end
 
+	-- A label that may wrap on a narrow popover or panel, and a value that never does: the two share the
+	-- row instead of running past its edge, which is how the counts and the TPS figures used to get clipped.
+	local ROW_LABEL_WRAP = table.freeze({ size = 12, color = "text-weak", wrap = true, grow = 1, shrink = true, minW = 0 })
+	local ROW_VALUE_FIXED = table.freeze({ size = 12, color = "text-strong", tabular = true, textAlign = "end", noWrap = true })
+
 	local function detailRow(label: string, value: string): any
-		return ui.row({ key = label, gap = 16, justify = "between" }, {
-			ui.text(label, ROW_LABEL),
-			ui.text(value, ROW_VALUE),
+		return ui.row({ key = label, gap = 12, justify = "between" }, {
+			ui.text(label, ROW_LABEL_WRAP),
+			ui.text(value, ROW_VALUE_FIXED),
 		})
 	end
 
-	local function renderStatsPopover(_view: any, props: any): any
-		local sessionId = props.data and props.data.sessionId
-		if type(sessionId) ~= "string" then
-			return nil
-		end
-		local stats, turnTps = statsFor(sessionId)
-		local _ = statsStore.changed:Version()
-		if not stats then
-			return popoverCard(ui.col({ pad = 12 }, { ui.shimmer(f.t("stats.title"), ROW_LABEL) }))
-		end
+	-- The statistics on their own, without a card: the popover frames them and the side panel sets them
+	-- under its own "This session" heading.
+	local function statsContent(stats: any, turnTps: number?, withTitle: boolean): any
 		local rows = {}
 		if stats.llmMs > 0 then
 			table.insert(rows, detailRow(f.t("stats.llm"), SS.formatDuration(stats.llmMs)))
@@ -162,17 +160,33 @@ return plugin.defineWindow(function(ctx)
 		if sessionTps then
 			table.insert(rows, detailRow(f.t("stats.tps"), f.tps(sessionTps)))
 		end
-		return popoverCard(ui.col({ pad = 12, gap = 8, minW = 260 }, {
-			ui.row({ gap = 8, justify = "between", align = "center" }, {
-				ui.row({ gap = 6, align = "center" }, {
-					ui.icon("window-analytics", { color = "icon-weak" }),
-					ui.text(f.t("stats.title"), { size = 13, weight = "semibold", color = "text-strong" }),
-				}),
-				ui.text(countsText(stats), ROW_LABEL),
-			}),
-			ui.divider(),
-			ui.col({ gap = 6 }, rows),
-		}))
+		local children = {}
+		if withTitle then
+			table.insert(children, ui.row({ gap = 6, align = "center", shrink = true, minW = 0 }, {
+				ui.icon("window-analytics", { color = "icon-weak" }),
+				ui.text(f.t("stats.title"), { size = 13, weight = "semibold", color = "text-strong", truncate = true }),
+			}))
+		end
+		-- The counts keep their own line: beside the title they pushed it out of the popover and off the panel.
+		table.insert(children, ui.text(countsText(stats), { size = 11, color = "text-weak", tabular = true }))
+		if withTitle then
+			table.insert(children, ui.divider())
+		end
+		table.insert(children, ui.col({ gap = 6 }, rows))
+		return ui.col({ gap = if withTitle then 8 else 10 }, children)
+	end
+
+	local function renderStatsPopover(_view: any, props: any): any
+		local sessionId = props.data and props.data.sessionId
+		if type(sessionId) ~= "string" then
+			return nil
+		end
+		local stats, turnTps = statsFor(sessionId)
+		local _ = statsStore.changed:Version()
+		if not stats then
+			return popoverCard(ui.col({ pad = 12 }, { ui.shimmer(f.t("stats.title"), ROW_LABEL) }))
+		end
+		return popoverCard(ui.col({ pad = 12 }, { statsContent(stats, turnTps, true) }))
 	end
 
 	---------------------------------------------------------------------------------------------------------------
@@ -1210,11 +1224,18 @@ return plugin.defineWindow(function(ctx)
 		table.insert(children, ui.divider())
 		table.insert(children, renderUsage(view, props.width))
 		if props.sessionId then
-			local stats = renderStatsPopover(view, { data = { sessionId = props.sessionId } })
-			if stats then
-				table.insert(children, ui.divider())
-				table.insert(children, panelSection(f.t("section.session"), ui.frame({ radius = 8, border = "border-weak", fill = "surface-1" }, { stats })))
-			end
+			-- The statistics go in bare: the section's own heading is the card here, and a frame around them
+			-- only squeezed the rows until the values fell off the panel.
+			local sessionStats, turnTps = statsFor(props.sessionId)
+			local _ = statsStore.changed:Version()
+			table.insert(children, ui.divider())
+			table.insert(
+				children,
+				panelSection(
+					f.t("section.session"),
+					if sessionStats then statsContent(sessionStats, turnTps, false) else ui.shimmer(f.t("stats.title"), ROW_LABEL)
+				)
+			)
 		end
 		table.insert(children, ui.divider())
 		table.insert(children, ui.row({ gap = 8, wrap = true }, {

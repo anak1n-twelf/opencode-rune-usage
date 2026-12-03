@@ -4,6 +4,15 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 0.2.1 - 2026-12-03
+
+### Fixed
+
+- The side panel's **This session** card is gone: the statistics sit bare under the section heading, where the
+  frame around them used to squeeze the header, cut the turn and step counts, and push the TPS values past the
+  panel's edge. Long labels now wrap and values keep their line, so the figures stay readable at any panel width.
+  Only the JavaScript tree was checked in the app; the Luau mirror follows.
+
 ## 0.2.0 - 2026-12-03
 
 ### Added
