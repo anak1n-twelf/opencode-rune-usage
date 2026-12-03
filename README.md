@@ -2,7 +2,7 @@
 
 # Go usage+
 
-**Session statistics, an OpenCode Go quota chip, and a usage report with charts — inside OpenCode (Rune).**
+**Session statistics, an OpenCode Go quota chip, and a usage report with charts inside OpenCode (Rune).**
 
 *A native Luau plugin. Not the small built-in Usage dialog.*
 
