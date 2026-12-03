@@ -4,7 +4,20 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## Unreleased
+## 0.2.0 - 2026-12-03
+
+### Added
+
+- **Runs on the current Rune.** Official OpenCode Rune dev-1391 and later run JavaScript plugins (Psychoscript,
+  CommonJS) and load `init.js`; the plugin now ships `.js` modules next to the `.luau` tree, which older Luau builds
+  still load. The JavaScript tree takes the local UTC offset from `System.UtcOffset`, because Psychoscript's `Date`
+  has no local time zone.
+
+### Fixed
+
+- Heatmap days are UTC days, but their labels showed UTC midnight in local time, so west of UTC every day read one
+  day early. Each day is now labelled at UTC noon.
+- The **New tab** list shows Go usage once, as the app's own cards do: its title and the open command's shortcut.
 
 ### Changed
 
@@ -16,4 +29,4 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
-- First publication of this repository, at the time a copy of the built-in Usage dialog. Superseded by the unreleased change above.
+- First publication of this repository, at the time a copy of the built-in Usage dialog. Superseded by 0.2.0.

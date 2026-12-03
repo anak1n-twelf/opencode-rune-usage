@@ -638,7 +638,7 @@ return plugin.defineWindow(function(ctx)
 
 	local function monthLabel(date: string): string
 		-- "Nov 3" or "3 nov": the alphabetic run is the month's name in the interface language.
-		local words = i18n:Date(dayMs(date), "monthDay")
+		local words = i18n:Date(dayMs(date) + 43_200_000, "monthDay")
 		return string.match(words, "%a+") or (os.date("!%b", math.floor(dayMs(date) / 1000)) :: string)
 	end
 
@@ -843,7 +843,7 @@ return plugin.defineWindow(function(ctx)
 					opacity = if cell.outside then 0 else alpha,
 					help = if cell.outside or not cell.date
 						then nil
-						else f.t("activity.steps", { date = i18n:Date(dayMs(cell.date), "monthDay"), count = cell.steps or 0 }),
+						else f.t("activity.steps", { date = i18n:Date(dayMs(cell.date) + 43_200_000, "monthDay"), count = cell.steps or 0 }),
 				}))
 			end
 			table.insert(columns, ui.col({ key = "w" .. index, gap = gap, grow = 1, minW = 0 }, cells))
@@ -867,7 +867,7 @@ return plugin.defineWindow(function(ctx)
 		local connected = con.connected()
 		local source = f.t(if connected then "activity.sourceBoth" else "activity.sourceLocal")
 		if first then
-			source ..= " · " .. f.t("activity.from", { date = i18n:Date(dayMs(first), "monthDayYear") })
+			source ..= " · " .. f.t("activity.from", { date = i18n:Date(dayMs(first) + 43_200_000, "monthDayYear") })
 		end
 		local sourceNode
 		if connected then
@@ -1241,14 +1241,13 @@ return plugin.defineWindow(function(ctx)
 		})
 	end
 
-	-- The panel row is the "+" menu's entry: the host lists every panel there, so a session.panel menu row
-	-- beside it would show "Go usage" twice (Desktop's menu row has no Rune twin to dedupe with).
-
 	ctx:AddPanel({
 		id = "usage",
 		title = f.t("panel.go"),
 		description = f.t("panel.description"),
 		icon = "usage",
+		-- The New tab card is the menu item below, so the panel's own launcher would list it twice.
+		launcher = false,
 		-- After Tasks (35), before Side chat (90) in the + / New tab list.
 		order = 40,
 		width = 420,
@@ -1263,6 +1262,23 @@ return plugin.defineWindow(function(ctx)
 		requiresSession = true,
 		run = function()
 			layout:TogglePanel("usage")
+		end,
+	})
+
+	-- Title and the open command's shortcut, as the app's own New tab cards. The panel description
+	-- stays on the panel; a sentence on the card crowds out the shortcut.
+	ctx:AddMenuItem({
+		menu = "session.panel",
+		id = "open",
+		order = 40,
+		title = f.t("panel.go"),
+		icon = "usage",
+		keybind = `{ctx.id}.open`,
+		opened = function(sessionId: string)
+			return layout:PanelState("usage", sessionId) ~= "closed"
+		end,
+		run = function()
+			layout:OpenPanel("usage")
 		end,
 	})
 

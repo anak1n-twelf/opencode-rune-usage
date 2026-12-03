@@ -10,25 +10,27 @@ for (const field of ["id = ", "name = ", "version = ", "contract = ", "descripti
   if (!manifest.includes(field)) fail.push(`plugin.toml is missing ${field.trim()}`);
 }
 if (!manifest.includes('id = "go-usage"')) fail.push('plugin.toml id must stay "go-usage"');
+// Current Rune loads init.js; older Luau builds load init.luau. Both trees ship.
+if (!existsSync(join(root, "init.js"))) fail.push("init.js is missing");
 if (!existsSync(join(root, "init.luau"))) fail.push("init.luau is missing");
 if (!existsSync(join(root, "icons", "usage.svg"))) fail.push("icons/usage.svg is missing");
 
-function luauFiles(dir) {
+function sourceFiles(dir) {
   const out = [];
   for (const name of readdirSync(dir)) {
     const path = join(dir, name);
     if (statSync(path).isDirectory()) {
-      if (name === "node_modules" || name === ".git") continue;
-      out.push(...luauFiles(path));
-    } else if (name.endsWith(".luau")) out.push(path);
+      if (name === "node_modules" || name === ".git" || name === "scripts") continue;
+      out.push(...sourceFiles(path));
+    } else if (name.endsWith(".luau") || name.endsWith(".js")) out.push(path);
   }
   return out;
 }
 
 const used = new Set();
-for (const file of luauFiles(root)) {
+for (const file of sourceFiles(root)) {
   const src = readFileSync(file, "utf8");
-  for (const match of src.matchAll(/(?:I18n:T|f\.t)\("([^"]+)"/g)) used.add(match[1]);
+  for (const match of src.matchAll(/(?:I18n[:.]T|f\.t)\("([^"]+)"/g)) used.add(match[1]);
 }
 
 for (const locale of ["en", "es"]) {

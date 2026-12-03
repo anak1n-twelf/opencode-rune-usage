@@ -1,8 +1,8 @@
 #:schema ./plugin.schema.json
 id = "go-usage"
 name = "Go usage+"
-version = "0.1.0"
-# 1.13: the sidebar.footer slot is fork-only and probed at runtime; every other API is gated on ctx.contract.
+version = "0.2.0"
+# 1.13: the sidebar.footer slot is not in official Rune and is probed at runtime; every other API is gated on ctx.contract.
 contract = "1.13"
 description = "Session statistics and a Go quota chip in the session header, and a usage report with charts, the Console export and display options."
 

@@ -1,10 +1,10 @@
 # Installation
 
-The plugin is a folder of Luau files. Rune loads it from the user plugin directory. There is no build step.
+The plugin is a folder of JavaScript modules with Luau twins. Rune loads it from the user plugin directory. There is no build step.
 
 ## Requirements
 
-- OpenCode (Rune), plugin contract 1.13 or newer. The manifest declares `1.13`.
+- Official OpenCode (Rune). Current builds load `init.js`; older Luau builds (contract 1.13 or newer) load `init.luau`.
 - A connected OpenCode server.
 - OpenCode Go, if you want the quota chip and the Limits view. The local token report works without it.
 - An optional Console usage-read key, if you want the cross-device chart.

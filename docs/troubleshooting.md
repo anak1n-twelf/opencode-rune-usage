@@ -2,9 +2,9 @@
 
 ## Settings has no Usage page from this plugin
 
-- The folder must contain `plugin.toml` with `id = "go-usage"` and `init.luau`.
+- The folder must contain `plugin.toml` with `id = "go-usage"`, `init.js` (current Rune) and `init.luau` (older builds).
 - Enable **Go usage+** under **Settings → Extensions → Plugins**. The built-in row named **Usage** is a different plugin.
-- Reload the plugin from that list after a git pull. Reopening the Settings page does not reload Luau.
+- Reload the plugin from that list after a git pull. Reopening the Settings page does not reload the plugin.
 
 ## The header chips are missing
 
@@ -20,7 +20,7 @@ The export needs a Usage › Read key. It is checked once against `opencode.ai` 
 
 ## Cost shows huge dollar amounts on token rows
 
-That was token counts passed through the currency formatter. Current `report.luau` formats those rows with the compact count. Charged, list-price value and cache savings stay in dollars. Reload **Go usage+** so the running app picks up the file.
+That was token counts passed through the currency formatter. Current `report.js` (and `report.luau`) formats those rows with the compact count. Charged, list-price value and cache savings stay in dollars. Reload **Go usage+** so the running app picks up the file.
 
 ## The chart mark does not follow the pointer
 
