@@ -1,10 +1,10 @@
 <div align="center">
 
-# OpenCode Rune Usage
+# Go usage+
 
-**OpenCode Go allowance and Console budgets, inside OpenCode (Rune) — no second dashboard.**
+**Session statistics, an OpenCode Go quota chip, and a usage report with charts — inside OpenCode (Rune).**
 
-*The built-in Usage plugin, published as a standalone Rune plugin.*
+*A native Luau plugin. Not the small built-in Usage dialog.*
 
 [![CI](https://github.com/anak1n-twelf/opencode-rune-usage/actions/workflows/ci.yml/badge.svg)](https://github.com/anak1n-twelf/opencode-rune-usage/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
@@ -16,133 +16,108 @@
 </div>
 
 <p align="center">
-  <img src="docs/images/usage-dialog.png" alt="Usage dialog with OpenCode Go windows and Console budgets" width="640">
+  <img src="docs/images/usage-report.png" alt="Usage report: Console charged cost over 30 days" width="720">
 </p>
 
-OpenCode Rune Usage is a standalone copy of the built-in [`plugins/usage`](https://github.com/anomalyco/opencode-rune/tree/dev/plugins/usage) `--!strict` Luau plugin from [OpenCode (Rune)](https://github.com/anomalyco/opencode-rune). It shows the OpenCode Go allowance and the Console budgets in a native dialog, with the same typography, tokens, icons and state machine as the app.
+Go usage+ is the usage plugin for [OpenCode (Rune)](https://github.com/anomalyco/opencode-rune). It puts session speed and the Go allowance in the session header, and it opens a Settings page that charts tokens, list-price value and what the Console actually charged.
 
-- **Native UI.** Built with `ui.*` nodes and host services. No DOM, CSS, JavaScript or second window.
-- **Local first.** Limits come from the OpenCode server running on your machine. No proxy, no telemetry, no credentials.
-- **Self-contained.** Ships its own English and Spanish catalogs, so it does not depend on the host's built-in messages.
+Rune already ships a built-in plugin named **Usage**. That one is only the **View usage** dialog: three Go windows and Console budgets. This repository is the other plugin, **Go usage+** (`id = "go-usage"`). Leave the built-in on if you want that dialog. This plugin does not replace it.
 
-> OpenCode (Rune) already ships this plugin built in. This repository publishes the source so you can study, vendor or modify it. Installing it standalone gives you a second **View usage** command; disable the built-in **Usage** plugin in **Settings → Extensions → Plugins** if you only want this copy.
+- **Native UI.** `ui.*` nodes and host services. No DOM, CSS, JavaScript or second window.
+- **Local first.** Session stats and Go limits come from the OpenCode server on your machine.
+- **Console is opt-in.** A usage-read API key is checked once, then stored encrypted, and is sent only to `opencode.ai`.
 
 ## Feature tour
 
-### One command, one dialog
+### Usage report
 
-| Where | Entry |
+**Settings → Usage**, or the command **Open usage report**.
+
+| Control | What it does |
 | --- | --- |
-| Command palette | **View usage** — *See your OpenCode Go allowance and Console budgets* |
-| Command id | `opencode-rune-usage.view` |
+| This computer / Console | Local session history, or the Console export from every device in the workspace |
+| Past 24h / 7 / 30 / 90 days | Console has no past-24-hours view; it starts at 7 days |
+| Cost / Tokens / Limits | Money, token volume, or the Go windows with pace |
+| Model / Day | Breakdown of the same range |
 
-The dialog is a normal Rune dialog: host-drawn chrome, host typography and semantic colors. It follows the current theme and interface language.
+On **Console + Cost** the headline is what the Console charged. Token counts stay compact (`8.31B`, `386M`). Only Charged, list-price value and cache savings are dollars. The chart marks the day under the pointer.
 
-### OpenCode Go windows
-
-The **Usage** section shows the three Go windows — **rolling**, **weekly** and **monthly** — with the share used and the time until reset. A read that is still in progress keeps the cached numbers on screen; countdowns tick at the next minute boundary instead of waking the UI every frame. The same dialog follows the app theme:
+### Session header
 
 <p align="center">
-  <img src="docs/images/usage-dialog-light.png" alt="Usage dialog in the light theme" width="480">
+  <img src="docs/images/session-header.png" alt="Session header with tokens per second and Go remaining" width="720">
 </p>
 
-### Console budgets
+Two chips sit in the session header:
 
-The **Console** section lists the workspace budgets ordered by what stops you first. Each row shows the label (all spend, vendors, price floor, picked models or each model), the spent amount, remaining budget, coverage, sharing scope and notes such as *runs out first*, *paused* or *includes web search*.
+- **Session statistics** — turns, steps, and tokens per second. The popover adds LLM time, tool time, time to first token, and last-answer versus whole-session speed.
+- **Go quota** — a ring for the tighter of the 5-hour and weekly windows, a monthly pie in the centre, and a number that reads the monthly window by default (used or remaining).
 
-- A danger callout appears when paid models are paused or the workspace is out of credits.
+**Display options** on the same Settings page chooses which window the number reads and whether it shows used or left.
 
-![Out of credits callout](docs/images/usage-out-of-credits.png)
-- When a budget is reached, **Other models still work** (or **Each model has its own …**) suggests a model with room and a **Switch model** button.
-- The footer shows the next reset time and a **View details** link that opens the workspace usage page in your browser.
+### Side panel
 
-![Reached budget](docs/images/usage-budget-reached.png)
+**Open Go usage** (`Ctrl+Alt+U`) opens a session side panel: the three Go windows with pace, this session's statistics, today's usage, an activity graph, tokens, models and tools. **Open usage panel** from the quota popover lands on the same panel.
 
-### Model badges
+### What stays in the built-in dialog
 
-Paid models show the tightest applicable budget left next to their name in the model picker. A model whose budget is reached reads **Budget reached** and is marked critical. The badge follows the same model data the composer uses, so switching accounts or servers refreshes it.
-
-### Explicit states
-
-`loading`, `refreshing`, `ready`, `signed-out` and `failed` are one explicit state machine. Every read carries an attempt number and a 15-second timeout, so a late or stale answer never overwrites the current dialog. A failed read offers **Try again**; a signed-out server says so instead of showing an error.
-
-### Localisation
-
-Every user-facing string goes through the `I18n` service. The repo includes `locales/en.json` and `locales/es.json`; other languages fall back to the host's English messages.
-
-![Signed-out state](docs/images/usage-signed-out.png)
+The built-in **View usage** command still owns the modal with budgets, callouts and model badges. Go usage+ reads the same limits endpoint for its chip, report and panel. It does not draw that dialog.
 
 ## Installation
 
 ### Requirements
 
-- **OpenCode (Rune)** with a plugin contract of 1.5 or newer (the manifest declares 1.5; the current app is 1.13).
-- The **OpenCode server** must be connected. Go windows and Console budgets appear only when the server reports them.
-- No Node.js, npm or build step: this repository is plain Luau.
+- **OpenCode (Rune)** with plugin contract 1.13 or newer. The manifest declares `1.13`.
+- A connected OpenCode server. Go windows need an OpenCode Go subscription. The Console chart needs an optional usage-read key.
+- No Node.js build for the plugin itself. `node scripts/check.mjs` only checks this repository.
 
 ### Windows (PowerShell)
 
 ```powershell
-$dir = "$env:APPDATA\rune-opencode\plugins\opencode-rune-usage"
-git clone --branch v0.1.0 https://github.com/anak1n-twelf/opencode-rune-usage.git "$dir"
+$dir = "$env:APPDATA\rune-opencode\plugins\go-usage"
+git clone https://github.com/anak1n-twelf/opencode-rune-usage.git "$dir"
 ```
 
-### Linux
+If that folder is already a junction to a development checkout, update the checkout with git. Do not clone a second copy on top of it.
+
+### Linux and macOS
 
 ```bash
-git clone --branch v0.1.0 https://github.com/anak1n-twelf/opencode-rune-usage.git \
-  "$HOME/.local/share/rune-opencode/plugins/opencode-rune-usage"
+git clone https://github.com/anak1n-twelf/opencode-rune-usage.git \
+  "$HOME/.local/share/rune-opencode/plugins/go-usage"
 ```
 
-### macOS
-
-```bash
-git clone --branch v0.1.0 https://github.com/anak1n-twelf/opencode-rune-usage.git \
-  "$HOME/Library/Application Support/rune-opencode/plugins/opencode-rune-usage"
-```
+On macOS the plugins directory is `~/Library/Application Support/rune-opencode/plugins/go-usage`.
 
 ### Verify
 
-1. Reopen Rune. When asked to enable **Usage**, choose **Enable** (the plugin id is `opencode-rune-usage`).
-2. Open the command palette and run **View usage**.
-3. If the command is missing, check [Troubleshooting](docs/troubleshooting.md).
-
-To update, run `git pull` inside the clone. To uninstall, delete the folder and disable the plugin in Rune.
+1. Reopen Rune and enable **Go usage+** if it asks.
+2. Open a chat. The header shows a speed chip and a **Go …%** chip when a session has usage and a Go subscription is connected.
+3. Open **Settings → Usage** and switch **Cost**, **Tokens** and **Limits**.
 
 ## Privacy and security
 
-- **One local request.** The plugin reads `GET /api/experimental/usage/limits` from the connected OpenCode server when you open the dialog, when the model picker opens and after a successful session step.
-- **No credentials in this repository.** No API keys, login tokens, account ids, session titles or personal paths. The plugin never reads Console tokens from disk.
-- **One external link.** **View details** calls the host's `System:OpenExternal` with the workspace usage URL returned by the server. Nothing else leaves the app.
+- Local stats and Go limits are read from the OpenCode server on this machine (`/api/experimental/session/stats`, `/api/experimental/usage/limits`, session messages, the model list).
+- The Console key, if you connect one, is encrypted with Windows DPAPI for your user and sent only to `https://opencode.ai`. It is not in this repository and not written to logs.
+- No account ids, session titles or personal paths are committed here.
 
-See [docs/privacy.md](docs/privacy.md) for the full data inventory.
-
-## Compatibility
-
-| | Status |
-| --- | --- |
-| OpenCode (Rune), contract 1.5+ | Supported |
-| Windows, Linux, macOS | Same plugin folder on all three |
-| Light and dark themes | Follows the app theme |
-| English, Spanish | Included; other locales fall back to English |
-| Official Electron OpenCode | Not supported — this is a Rune Luau plugin |
-
-Rune's plugin API is additive. This copy declares the upstream contract (1.5) and uses only services available there, so newer hosts load it unchanged.
+See [docs/privacy.md](docs/privacy.md).
 
 ## How it works
 
 ```text
-Rune dialog                     OpenCode server
-┌──────────────────────────┐    ┌─────────────────────────────────┐
-│ command "View usage"     │    │ /api/experimental/usage/limits  │
-│ Go windows / budgets     │◀───│  { workspace, go, budgets }     │
-│ model badges             │    └─────────────────────────────────┘
-│ machine: loading → ready │
-└──────────────────────────┘    Rune host services
-                                I18n, Models, Server, Dialog, Theme
+Settings → Usage              OpenCode server (local)
+┌─────────────────────────┐   ┌──────────────────────────────────┐
+│ Cost / Tokens / Limits  │◀──│ /api/experimental/session/stats  │
+│ This computer / Console │   │ /api/experimental/usage/limits   │
+│ header chips, side panel│   └──────────────────────────────────┘
+└─────────────────────────┘
+        │ optional
+        ▼
+https://opencode.ai/console/api/v2/usage/export
 ```
 
-`init.luau` wires the command, dialog, cache and subscriptions. `machine.luau` is the explicit load state machine, `limits.luau` parses and ranks the server payload, and `view.luau` renders the native UI. See [docs/architecture.md](docs/architecture.md).
+`init.luau` registers the header chips, the Settings page, the side panel and the commands. `report.luau` draws the report. `chart.luau` builds the area chart. `console.luau` reads the export. `limits.luau` reads the Go windows.
 
 ## Development
 
@@ -150,28 +125,22 @@ Rune dialog                     OpenCode server
 node scripts/check.mjs
 ```
 
-`scripts/check.mjs` validates the manifest, the entry point and every `I18n:T` key against both catalogs. There are no automated UI tests: upstream Rune builds, runs and looks at the app. To iterate, point Rune at the folder with `--plugin-dir` and use the app's Luau hot reload.
-
-Read [docs/development.md](docs/development.md) for the local workflow.
+That checks the manifest, `icons/usage.svg`, and that every `f.t("…")` key exists in `locales/en.json` and `locales/es.json`. There are no automated UI tests. Point Rune at the folder with `--plugin-dir`, or use the profile junction, and look at the app.
 
 ## Documentation
 
 | Document | Contents |
 | --- | --- |
-| [Features](docs/features.md) | Every section, state and number in the dialog |
-| [Installation](docs/installation.md) | Windows, Linux, macOS, update, uninstall |
-| [Architecture](docs/architecture.md) | Files, data flow, state machine, badge algorithm |
-| [Development](docs/development.md) | Checks, hot reload, localisation, release |
-| [Privacy](docs/privacy.md) | Data inventory and network calls |
-| [Troubleshooting](docs/troubleshooting.md) | Common problems and fixes |
-| [Screenshots](docs/screenshots.md) | How the images were produced |
-| [Contributing](CONTRIBUTING.md) | Issues, pull requests, style |
-| [Security](SECURITY.md) | Reporting a vulnerability |
-| [Changelog](CHANGELOG.md) | Release history |
+| [Features](docs/features.md) | Header, report, panel, Console |
+| [Installation](docs/installation.md) | Windows, Linux, macOS |
+| [Architecture](docs/architecture.md) | Files and data flow |
+| [Privacy](docs/privacy.md) | What leaves the machine |
+| [Screenshots](docs/screenshots.md) | Where the images come from |
+| [Troubleshooting](docs/troubleshooting.md) | Missing page, empty Go, Console key |
+| [Changelog](CHANGELOG.md) | What changed in this repository |
 
 ## License
 
-[MIT](LICENSE) © 2026 Anomaly — upstream plugin source.
-Packaging, documentation and localisation extraction © 2026 Anak1n (TWELF Tech and Design).
+[MIT](LICENSE) © 2026 Anak1n (TWELF Tech and Design).
 
-OpenCode is a product of Anomaly Innovations. This is an independent community repository and is not affiliated with or endorsed by OpenCode. “OpenCode Go” refers to the subscription plan exposed by OpenCode's own local API.
+OpenCode is a product of Anomaly Innovations. This is an independent community plugin and is not affiliated with or endorsed by OpenCode.

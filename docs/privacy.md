@@ -1,38 +1,17 @@
 # Privacy
 
-## Data inventory
+## Stays on this machine
 
-| Data | Source | Where it goes | When |
-| --- | --- | --- | --- |
-| Workspace name and usage URL | OpenCode server `/api/experimental/usage/limits` | Dialog header and **View details** link | Dialog open, model picker open, successful session step |
-| OpenCode Go rolling/weekly/monthly percent and reset time | Same request | Go rows and badges | Same |
-| Console budgets: ids, limits, spend, coverage, models, vendors, reset times | Same request | Budget rows, callout, action, badges | Same |
-| Current model provider/id/name | Composer service | Budget matching and badges | On change |
-| Routed session id and `lastErrorStatus` | Sessions service | Detect HTTP 402 credits callout | On change |
-| Locale, theme and dark mode | Host services | Rendering and memo versions | On change |
+- Session statistics, Go limits and the model list are read from the OpenCode server you are already connected to.
+- Display preferences and the encrypted Console key live in the plugin stores on this computer.
+- Nothing in this repository is an API key, a session id, a prompt or a personal path.
 
-The plugin reads no files, no environment variables and no credential stores. It keeps limits in an
-in-memory cache keyed by server + directory; the cache lives only as long as the window.
+## Leaves the machine only if you connect Console
 
-## Network
+Connecting Console sends the usage-read key and the export request to `https://opencode.ai`. The key is encrypted with Windows DPAPI for the current user before it is stored. The plugin does not log it.
 
-One local endpoint:
+**Open usage in Console** opens the workspace usage page with `System:OpenExternal`. That is the same browser link the report already shows.
 
-```text
-GET /api/experimental/usage/limits?location%5Bdirectory%5D=<encoded composer directory>
-```
+## Not collected by this plugin
 
-A `2xx` response containing `null` or `{"data": null}` means signed out and shows the signed-out
-state. Any other failed response shows **Try again**.
-
-One optional external action: **View details** calls `System:OpenExternal` with the `usageURL`
-returned by the server. That URL belongs to the connected workspace. Nothing else opens a socket.
-
-## Secrets
-
-No API keys, login tokens, account ids, session titles, prompts or personal paths are stored in the
-repository, its catalogs, CI or documentation. The plugin never sends data to a second host and has
-no analytics, update pings or remote configuration.
-
-CI runs `scripts/check.mjs`, which validates the manifest and catalog keys. Do not add real
-credentials to issues or pull requests; revoke a key immediately if it is ever committed.
+No telemetry endpoint, no proxy, and no copy of your chats beyond what the local OpenCode server already stores.

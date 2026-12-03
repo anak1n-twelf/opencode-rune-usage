@@ -7,7 +7,7 @@
 | 0.1.x | Yes |
 | < 0.1 | No |
 
-The plugin targets OpenCode (Rune) with a plugin contract of 1.5 or newer. Security fixes are
+The plugin targets OpenCode (Rune) with a plugin contract of 1.13 or newer. Security fixes are
 released as patch versions. Rune API changes that are not security issues are tracked as
 compatibility work.
 

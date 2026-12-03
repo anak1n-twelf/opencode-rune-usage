@@ -1,53 +1,27 @@
 # Troubleshooting
 
-## The **View usage** command is missing
+## Settings has no Usage page from this plugin
 
-- Confirm the folder is in the user plugin directory and contains `plugin.toml` and `init.luau`.
-- Reopen Rune. Enable **Usage** when it asks; check **Settings → Extensions → Plugins** and confirm
-  the id `opencode-rune-usage` is enabled.
-- The palette entry only exists while a composer session is active.
-- If you see two **View usage** commands, that is the built-in plugin plus this copy. Disable the
-  built-in one.
+- The folder must contain `plugin.toml` with `id = "go-usage"` and `init.luau`.
+- Enable **Go usage+** under **Settings → Extensions → Plugins**. The built-in row named **Usage** is a different plugin.
+- Reload the plugin from that list after a git pull. Reopening the Settings page does not reload Luau.
 
-## Rune says "A built-in plugin already has this id"
+## The header chips are missing
 
-That means `plugin.toml` was changed back to `id = "usage"`. Rune refuses a user plugin that
-shadows a built-in id. Keep `id = "opencode-rune-usage"`.
-
-## The dialog says the user is signed out
-
-The server returned `null` or `{"data": null}`. Sign in to OpenCode on the machine that runs the
-OpenCode server, then reopen the dialog.
-
-## The dialog says it couldn't load usage
-
-- Check that the OpenCode server is connected and healthy.
-- Run **Try again**. A read that takes more than 15 seconds is dropped automatically.
-- Confirm the server exposes `/api/experimental/usage/limits`; older servers do not.
+They render on a session, not on the home screen. The statistics chip needs at least one step with usage. The Go chip needs a connected Go subscription. **Display options** on the Usage page chooses the number.
 
 ## Go windows are empty
 
-Go windows are reported only for an OpenCode Go subscription. Console budgets and the rest of the
-dialog work without it.
+The workspace is not on an OpenCode Go subscription, or `/api/experimental/usage/limits` failed. **Refresh Go usage** reads it again. Free models and other providers still work when a window is limited.
 
-## Budget rows are empty
+## Console stays on "bring in your history"
 
-Budgets come from the connected workspace's Console account. If none are configured, the Console
-section shows its empty state. Only workspace admins can change budgets; the plugin only reads them.
+The export needs a Usage › Read key. It is checked once against `opencode.ai` and then stored encrypted. A rejected key is not kept. Disconnect from the report if you want it removed.
 
-## Model badges do not appear
+## Cost shows huge dollar amounts on token rows
 
-Badges are computed for paid models. They refresh on model-list, picker, session and server changes,
-and after a successful session step for the routed session. Switching accounts clears the cache.
+That was token counts passed through the currency formatter. Current `report.luau` formats those rows with the compact count. Charged, list-price value and cache savings stay in dollars. Reload **Go usage+** so the running app picks up the file.
 
-## The text is untranslated or shows raw keys
+## The chart mark does not follow the pointer
 
-Run `node scripts/check.mjs`. Every `I18n:T` key must exist in `locales/en.json` and
-`locales/es.json`. Languages other than English and Spanish fall back to the host's English
-messages.
-
-## The dialog looks wrong in a narrow window
-
-The dialog follows the host's normal-size preset and semantic tokens. Do not add custom widths or
-colors; fix the layout with native boxes and let labels truncate. Compare with the built-in
-`plugins/usage` dialog in `opencode-rune` before changing anything.
+The mark snaps to the nearest day, on the sample, not to a point between two days. Reload the plugin if an older build is still running.

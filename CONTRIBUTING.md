@@ -6,8 +6,7 @@ Thanks for taking the time to improve OpenCode Rune Usage.
 
 - Read [docs/architecture.md](docs/architecture.md) and [docs/development.md](docs/development.md).
 - Search existing issues and pull requests.
-- Changes to the four Luau sources should follow upstream `anomalyco/opencode-rune`: fix the host
-  first, then update this standalone copy and say which upstream commit it matches.
+- This repository is Go usage+ (`id = "go-usage"`), not a copy of the built-in Usage dialog.
 - Never include real API keys, account IDs, prompts, session titles or personal file paths in an
   issue, pull request, fixture or screenshot.
 
@@ -36,8 +35,8 @@ Copy or symlink the folder into your Rune user plugin directory and reload Rune.
 - `--!strict` Luau. No DOM, CSS, JS or Solid/React patterns.
 - Build `ui.*` nodes only inside a real render; use `view:Memo` with `changed:Version()` in the key.
 - `require("@self/mod")` from `init.luau` and `require("./mod")` from other modules.
-- Official icon names and semantic color tokens; no bundled fonts, icons or local copies of assets.
-- All user-facing strings go through `I18n:T` with `{{placeholder}}` keys, present in both catalogs.
+- Official icon names and semantic color tokens. `icons/usage.svg` is the bar mark, because the app set has no chart icon.
+- All user-facing strings go through `f.t` (the host `I18n:T`) with `{{placeholder}}` keys, present in both catalogs.
 - Comments explain why, not what.
 
 ## Commit messages
@@ -54,12 +53,10 @@ Document the Spanish catalog fallback
 
 There are no automated UI tests, upstream or here. Verify by running Rune with the plugin enabled:
 
-1. Open **View usage** with a signed-in Console account: budgets, notes and reset footer.
-2. Open it with only OpenCode Go: the Go windows and the empty Console state.
-3. Go offline or sign out: the signed-out and failed states, then **Try again**.
-4. Open the model picker with paid models: badges and the reached-budget label.
-5. Check light and dark themes and a narrow window.
-6. Check English and Spanish.
+1. Open **Settings → Usage**. Switch This computer / Console, Cost / Tokens / Limits, and 7 / 30 / 90 days.
+2. Hover the chart: the mark stays on the day under the pointer.
+3. Open a session: the speed chip and the Go chip, then **Open Go usage** (`Ctrl+Alt+U`).
+4. Check light and dark themes, and English and Spanish.
 
 ## Reporting security issues
 

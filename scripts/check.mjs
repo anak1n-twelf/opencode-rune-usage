@@ -1,6 +1,6 @@
-// Static checks for the standalone Usage plugin: manifest, entry point and i18n coverage.
-// Upstream Rune has no automated tests; this script only guards the packaging of this repo.
-import { readFileSync, readdirSync, existsSync } from "node:fs";
+// Static checks for the published plugin: manifest, entry point and catalog coverage.
+// Rune has no automated UI tests; this script only guards the packaging of this repo.
+import { readFileSync, readdirSync, existsSync, statSync } from "node:fs";
 import { join } from "node:path";
 
 const root = new URL("..", import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1");
@@ -9,22 +9,27 @@ const manifest = readFileSync(join(root, "plugin.toml"), "utf8");
 for (const field of ["id = ", "name = ", "version = ", "contract = ", "description = "]) {
   if (!manifest.includes(field)) fail.push(`plugin.toml is missing ${field.trim()}`);
 }
+if (!manifest.includes('id = "go-usage"')) fail.push('plugin.toml id must stay "go-usage"');
 if (!existsSync(join(root, "init.luau"))) fail.push("init.luau is missing");
+if (!existsSync(join(root, "icons", "usage.svg"))) fail.push("icons/usage.svg is missing");
+
+function luauFiles(dir) {
+  const out = [];
+  for (const name of readdirSync(dir)) {
+    const path = join(dir, name);
+    if (statSync(path).isDirectory()) {
+      if (name === "node_modules" || name === ".git") continue;
+      out.push(...luauFiles(path));
+    } else if (name.endsWith(".luau")) out.push(path);
+  }
+  return out;
+}
 
 const used = new Set();
-for (const file of readdirSync(root).filter((f) => f.endsWith(".luau"))) {
-  const src = readFileSync(join(root, file), "utf8");
-  for (const match of src.matchAll(/I18n:T\("([^"]+)"/g)) used.add(match[1]);
+for (const file of luauFiles(root)) {
+  const src = readFileSync(file, "utf8");
+  for (const match of src.matchAll(/(?:I18n:T|f\.t)\("([^"]+)"/g)) used.add(match[1]);
 }
-// Keys selected at runtime in view.luau (sharing labels) and limits.luau (callout notes).
-for (const key of [
-  "usage.budget.you",
-  "usage.budget.youEach",
-  "usage.budget.everyone",
-  "usage.budget.everyoneEach",
-  "usage.budget.group",
-  "usage.budget.groupEach",
-]) used.add(key);
 
 for (const locale of ["en", "es"]) {
   const path = join(root, "locales", `${locale}.json`);
@@ -34,7 +39,7 @@ for (const locale of ["en", "es"]) {
   }
   const strings = JSON.parse(readFileSync(path, "utf8"));
   for (const key of [...used].sort()) {
-    // Plural groups are stored as <key>.one / <key>.other / <key>.many.
+    if (key.endsWith(".")) continue;
     const plural = ["one", "other", "many", "few", "zero"].some((n) => `${key}.${n}` in strings);
     if (!(key in strings) && !plural) fail.push(`${locale}: missing ${key}`);
   }
