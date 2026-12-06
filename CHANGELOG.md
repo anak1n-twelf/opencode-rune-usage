@@ -4,6 +4,14 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 0.2.2 - 2026-12-06
+
+### Added
+
+- **Cache hit rate** in the usage report: total tile and per-model subtitle (`cached / (cached + uncached + cacheWrite)`),
+  shown only when prompt cache traffic is reported. Only the JavaScript tree was checked in the app; the Luau mirror
+  follows.
+
 ## 0.2.1 - 2026-12-03
 
 ### Fixed

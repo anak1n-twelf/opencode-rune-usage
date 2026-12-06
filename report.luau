@@ -832,7 +832,7 @@ function M.new(ctx: any, deps: any)
 				table.insert(body, ui.text(f.t("report.totals"), H2))
 				-- Token counts stay compact in both views. `format` is currency while Cost is selected,
 				-- and feeding it a token total prints billions of dollars (report.tsx uses compact here).
-				table.insert(body, ui.row({ gap = 10, wrap = true }, {
+				local totalTiles = {
 					tile(f.t("report.processed"), compactUpper(sum.processed)),
 					tile(f.t("report.cached"), compactUpper(sum.cachedInput)),
 					tile(f.t("report.uncached"), compactUpper(sum.uncachedInput)),
@@ -843,7 +843,12 @@ function M.new(ctx: any, deps: any)
 						f.t(if src == "console" then "report.charged.hint" else "report.value.hint")
 					),
 					tile(f.t("report.savings"), f.money(sum.savings), f.t("report.savings.hint")),
-				}))
+				}
+				local totalHitRate = rm.cacheHitRate(sum.cachedInput, sum.uncachedInput, sum.cacheWrite)
+				if totalHitRate ~= nil then
+					table.insert(totalTiles, tile(f.t("report.cacheHitRate"), f.percent(totalHitRate), f.t("report.cacheHitRate.hint")))
+				end
+				table.insert(body, ui.row({ gap = 10, wrap = true }, totalTiles))
 
 				-- Tokens by type.
 				local parts = {
@@ -902,6 +907,10 @@ function M.new(ctx: any, deps: any)
 							table.insert(providerNames, providerName(id))
 						end
 						local detail = table.concat(providerNames, " · ")
+						local rowHitRate = rm.cacheHitRate(row.tokens.cache.read, row.tokens.input, row.tokens.cache.write)
+						if rowHitRate ~= nil then
+							detail ..= "  ·  " .. f.t("model.cacheHit", { rate = f.percent(rowHitRate) })
+						end
 						if #row.variants > 0 then
 							local parts2 = {}
 							for _, v in row.variants do

@@ -298,6 +298,20 @@ function M.totals(stats: any, valuation: Valuation): any
 	return sum
 end
 
+-- Prompt cache hit rate as a percentage (0–100), or nil when no cache traffic was reported.
+function M.cacheHitRate(cached: number?, uncached: number?, write: number?): number?
+	local c = cached or 0
+	local w = write or 0
+	if c <= 0 and w <= 0 then
+		return nil
+	end
+	local denom = c + (uncached or 0) + w
+	if denom <= 0 then
+		return nil
+	end
+	return c / denom * 100
+end
+
 local function fmt(n: number): string
 	return string.format("%.2f", n)
 end

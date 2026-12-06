@@ -300,6 +300,20 @@ M.totals = function totals(stats, valuation) {
   return sum;
 };
 
+// Prompt cache hit rate as a percentage (0–100), or undefined when no cache traffic was reported.
+M.cacheHitRate = function cacheHitRate(cached, uncached, write) {
+  const c = cached ?? 0;
+  const w = write ?? 0;
+  if (c <= 0 && w <= 0) {
+    return undefined;
+  }
+  const denom = c + (uncached ?? 0) + w;
+  if (denom <= 0) {
+    return undefined;
+  }
+  return (c / denom) * 100;
+};
+
 function fmt(n) {
   return n.toFixed(2);
 }

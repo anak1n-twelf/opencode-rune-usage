@@ -944,20 +944,23 @@ M.new = function create(ctx, deps) {
         body.push(ui.text(f.t("report.totals"), H2));
         // Token counts stay compact in both views. `format` is currency while Cost is selected,
         // and feeding it a token total prints billions of dollars (report.tsx uses compact here).
-        body.push(
-          ui.row({ gap: 10, wrap: true }, [
-            tile(f.t("report.processed"), compactUpper(sum.processed)),
-            tile(f.t("report.cached"), compactUpper(sum.cachedInput)),
-            tile(f.t("report.uncached"), compactUpper(sum.uncachedInput)),
-            tile(f.t("report.output"), compactUpper(sum.output + sum.reasoning)),
-            tile(
-              f.t(src === "console" ? "report.charged" : "report.value"),
-              f.money(sum.value),
-              f.t(src === "console" ? "report.charged.hint" : "report.value.hint"),
-            ),
-            tile(f.t("report.savings"), f.money(sum.savings), f.t("report.savings.hint")),
-          ]),
-        );
+        const totalTiles = [
+          tile(f.t("report.processed"), compactUpper(sum.processed)),
+          tile(f.t("report.cached"), compactUpper(sum.cachedInput)),
+          tile(f.t("report.uncached"), compactUpper(sum.uncachedInput)),
+          tile(f.t("report.output"), compactUpper(sum.output + sum.reasoning)),
+          tile(
+            f.t(src === "console" ? "report.charged" : "report.value"),
+            f.money(sum.value),
+            f.t(src === "console" ? "report.charged.hint" : "report.value.hint"),
+          ),
+          tile(f.t("report.savings"), f.money(sum.savings), f.t("report.savings.hint")),
+        ];
+        const totalHitRate = rm.cacheHitRate(sum.cachedInput, sum.uncachedInput, sum.cacheWrite);
+        if (totalHitRate !== undefined) {
+          totalTiles.push(tile(f.t("report.cacheHitRate"), f.percent(totalHitRate), f.t("report.cacheHitRate.hint")));
+        }
+        body.push(ui.row({ gap: 10, wrap: true }, totalTiles));
 
         // Tokens by type.
         const parts = [
@@ -1033,6 +1036,10 @@ M.new = function create(ctx, deps) {
               providerNames.push(providerName(id));
             }
             let detail = providerNames.join(" · ");
+            const rowHitRate = rm.cacheHitRate(row.tokens.cache.read, row.tokens.input, row.tokens.cache.write);
+            if (rowHitRate !== undefined) {
+              detail += "  ·  " + f.t("model.cacheHit", { rate: f.percent(rowHitRate) });
+            }
             if (row.variants.length > 0) {
               const parts2 = [];
               for (const v of row.variants) {
