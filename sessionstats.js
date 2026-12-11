@@ -6,12 +6,18 @@
 // - LLM time: sum of (completed - created) over settled steps;
 // - tool time: sum of (completed - created) over settled tool calls;
 // - TTFT: sum of (firstToken - created) / steps that recorded a first token;
-// - TPS: OpenCode's measure, sum of (output + reasoning) / sum of (streamed - firstToken).
+// - TPS: OpenCode's measure, sum of (output + reasoning) / sum of (streamed - firstToken), except for steps that
+//   arrived in one burst (see decodeWindow), which count from the request's start instead.
 
 const PAGE = 200;
 const MAX_PAGES = 50;
 const TAIL = 30;
 const MAX_SESSIONS = 50;
+// Some providers (local servers, proxies) hold a short answer back and send it in one chunk, so its tokens land a
+// few milliseconds apart and (streamed - firstToken) says nothing about how fast it was generated: hundreds of
+// tokens over 15 ms read as 20000 tok/s. A step faster than this, over a window shorter than BURST_MS, is a burst.
+const BURST_MS = 500;
+const BURST_TPS = 1000;
 
 /**
  * A message reduced to what the statistics read, so a long session's text is not kept.
@@ -71,6 +77,20 @@ M.compact = function compact(raw) {
   };
 };
 
+// The milliseconds a step's tokens are spread over for its speed: (streamed - firstToken), or for a burst the whole
+// wait from the request (streamed - created), which holds the generation the provider hid behind its first token.
+// Undefined while the step has not streamed.
+M.decodeWindow = function decodeWindow(m) {
+  if (m.streamed === undefined) {
+    return undefined;
+  }
+  const window = Math.max(0, m.streamed - (m.firstToken ?? m.created));
+  if (m.tokens > 0 && window < BURST_MS && m.tokens / (window / 1000) > BURST_TPS) {
+    return Math.max(window, m.streamed - m.created);
+  }
+  return window;
+};
+
 M.derive = function derive(messages) {
   const turns = {};
   let turnCount = 0;
@@ -92,8 +112,9 @@ M.derive = function derive(messages) {
         s.ttftMs += Math.max(0, m.firstToken - m.created);
         s.ttftSteps += 1;
       }
-      if (m.streamed !== undefined) {
-        s.decodeMs += Math.max(0, m.streamed - (m.firstToken ?? m.created));
+      const window = M.decodeWindow(m);
+      if (window !== undefined) {
+        s.decodeMs += window;
         s.decodeTokens += m.tokens;
       }
       s.toolMs += m.toolMs;
@@ -151,9 +172,10 @@ M.turnTps = function turnTps(messages) {
         if (m.type === "assistant") {
           steps += 1;
           output += m.tokens;
-          if (m.streamed !== undefined) {
+          const window = M.decodeWindow(m);
+          if (window !== undefined) {
             settled += 1;
-            total += Math.max(0, m.streamed - (m.firstToken ?? m.created));
+            total += window;
           }
         }
       }

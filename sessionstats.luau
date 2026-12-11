@@ -7,12 +7,18 @@
 -- - LLM time: sum of (completed - created) over settled steps;
 -- - tool time: sum of (completed - created) over settled tool calls;
 -- - TTFT: sum of (firstToken - created) / steps that recorded a first token;
--- - TPS: OpenCode's measure, sum of (output + reasoning) / sum of (streamed - firstToken).
+-- - TPS: OpenCode's measure, sum of (output + reasoning) / sum of (streamed - firstToken), except for steps that
+--   arrived in one burst (see decodeWindow), which count from the request's start instead.
 
 local PAGE = 200
 local MAX_PAGES = 50
 local TAIL = 30
 local MAX_SESSIONS = 50
+-- Some providers (local servers, proxies) hold a short answer back and send it in one chunk, so its tokens land a
+-- few milliseconds apart and (streamed - firstToken) says nothing about how fast it was generated: hundreds of
+-- tokens over 15 ms read as 20000 tok/s. A step faster than this, over a window shorter than BURST_MS, is a burst.
+local BURST_MS = 500
+local BURST_TPS = 1000
 
 -- A message reduced to what the statistics read, so a long session's text is not kept.
 export type Msg = {
@@ -75,6 +81,20 @@ function M.compact(raw: any): Msg?
 	}
 end
 
+-- The milliseconds a step's tokens are spread over for its speed: (streamed - firstToken), or for a burst the whole
+-- wait from the request (streamed - created), which holds the generation the provider hid behind its first token.
+-- nil while the step has not streamed.
+function M.decodeWindow(m: Msg): number?
+	if not m.streamed then
+		return nil
+	end
+	local window = math.max(0, m.streamed - (m.firstToken or m.created))
+	if m.tokens > 0 and window < BURST_MS and m.tokens / (window / 1000) > BURST_TPS then
+		return math.max(window, m.streamed - m.created)
+	end
+	return window
+end
+
 function M.derive(messages: { Msg }): Stats
 	local turns: { [number]: boolean } = {}
 	local turnCount = 0
@@ -96,8 +116,9 @@ function M.derive(messages: { Msg }): Stats
 				s.ttftMs += math.max(0, m.firstToken - m.created)
 				s.ttftSteps += 1
 			end
-			if m.streamed then
-				s.decodeMs += math.max(0, m.streamed - (m.firstToken or m.created))
+			local window = M.decodeWindow(m)
+			if window then
+				s.decodeMs += window
 				s.decodeTokens += m.tokens
 			end
 			s.toolMs += m.toolMs
@@ -151,9 +172,10 @@ function M.turnTps(messages: { Msg }): number?
 				if m.type == "assistant" then
 					steps += 1
 					output += m.tokens
-					if m.streamed then
+					local window = M.decodeWindow(m)
+					if window then
 						settled += 1
-						total += math.max(0, m.streamed - (m.firstToken or m.created))
+						total += window
 					end
 				end
 			end

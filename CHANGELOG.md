@@ -4,6 +4,15 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 0.2.3 - 2026-12-11
+
+### Fixed
+
+- **Session TPS with burst providers**: steps whose tokens arrive in one chunk (a local server or proxy that
+  holds a short answer back) no longer read as tens of thousands of tok/s. When a step decodes faster than 1000 tok/s
+  over less than 500 ms, its speed counts from the request's start (`streamed - created`). Checked against a real
+  session in Node; not yet seen in the app.
+
 ## 0.2.2 - 2026-12-06
 
 ### Added
