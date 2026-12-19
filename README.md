@@ -8,7 +8,7 @@
 
 [![CI](https://github.com/anak1n-twelf/opencode-rune-usage/actions/workflows/ci.yml/badge.svg)](https://github.com/anak1n-twelf/opencode-rune-usage/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![OpenCode Rune](https://img.shields.io/badge/OpenCode%20Rune-contract%201.13-6f42c1)](https://github.com/anomalyco/opencode-rune)
+[![OpenCode Rune](https://img.shields.io/badge/OpenCode%20Rune-contract%201.22-6f42c1)](https://github.com/anomalyco/opencode-rune)
 [![JavaScript](https://img.shields.io/badge/language-JavaScript-4b36b1)](#development)
 
 [Features](#feature-tour) · [Install](#installation) · [Documentation](#documentation) · [Privacy](#privacy) · [Español](README.es.md)
@@ -40,20 +40,22 @@ Rune already ships a built-in plugin named **Usage**. That one is only the **Vie
 | Cost / Tokens / Limits | Money, token volume, or the Go windows with pace |
 | Model / Day | Breakdown of the same range |
 
-On **Console + Cost** the headline is what the Console charged. Token counts stay compact (`8.31B`, `386M`). Only Charged, list-price value and cache savings are dollars. The chart marks the day under the pointer.
+On **Console + Cost** the headline is what the Console charged. Token counts stay compact (`8.31B`, `386M`). Only Charged, list-price value and cache savings are dollars. The chart marks the day under the pointer. **Export CSV** writes the current report's buckets to the plugin data folder and reveals the file.
+
+Right-click a session row for **Open Go usage**, which opens the usage panel for that session; the composer's `+` menu offers **Usage report** and **Refresh quota**.
 
 ### Session header
 
 <p align="center">
-  <img src="docs/images/session-header.png" alt="Session header with tokens per second and Go remaining" width="720">
+  <img src="docs/images/session-header.png" alt="Session header with recent speed and Go remaining" width="720">
 </p>
 
 Two chips sit in the session header:
 
-- **Session statistics** — turns, steps, and tokens per second. The popover adds LLM time, tool time, time to first token, and last-answer versus whole-session speed.
-- **Go quota** — a ring for the tighter of the 5-hour and weekly windows, a monthly pie in the centre, and a number that reads the monthly window by default (used or remaining).
+- **Session statistics** — recent step speed with a tiny sparkline (its tooltip repeats the turn figures). The popover opens a card for the newest settled turn: recent speed with its per-step curve, turn average TPS, turn output tokens and peak step speed, followed by LLM time, tool time, time to first token, whole-session TPS and the turn/step counts.
+- **Go quota** — a ring for the tighter of the 5-hour and weekly windows, a monthly pie in the centre, and a number that reads the monthly window by default (used or remaining). A compact quota pill sits at the titlebar's end and stays visible outside a session; the quota block also appears above the sidebar footer.
 
-**Display options** on the same Settings page chooses which window the number reads and whether it shows used or left.
+**Display options** on the same Settings page chooses which window the number reads and whether it shows used or left. It also has switches to show or hide the speed chip and the quota chip in the session header, and a separate switch for the quota pill in the title bar; the sidebar quota block keeps its own switch. Changes apply immediately without restarting.
 
 ### Side panel
 
@@ -68,7 +70,7 @@ The built-in **View usage** command still owns the modal with budgets, callouts 
 ### Requirements
 
 - **Official OpenCode (Rune).** Current builds (dev-1391 and later) run JavaScript plugins and load `init.js`. The
-  manifest declares `1.13` and names no entry. The `.luau` tree was removed on 2026-12-08. Since 0.2.4, `plugin.toml`
+  manifest declares contract `1.22` and names no entry. The `.luau` tree was removed on 2026-12-08. Since 0.2.4, `plugin.toml`
   declares the `network` and `process` capabilities that Rune 1.1.1 requires.
 - A connected OpenCode server. Go windows need an OpenCode Go subscription. The Console chart needs an optional usage-read key.
 - No Node.js build for the plugin itself. `node scripts/check.mjs` only checks this repository.

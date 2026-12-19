@@ -21,13 +21,15 @@ La app ya incluye un plugin que se llama **Usage**. Ese solo abre el diálogo **
 ## Qué incluye
 
 - **Informe** en **Settings → Usage**: Este equipo / Console, 24 h a 90 días, Coste / Tokens / Límites, desglose por modelo o por día. En Console el titular es lo cobrado. Los tokens se muestran en compacto; solo el cobro, el valor y el ahorro de caché van en dólares.
-- **Encabezado de la sesión**: un chip de tokens por segundo y un anillo de Go (la ventana más justa entre 5 horas y semanal; el centro es el mes).
+- **Encabezado de la sesión**: un chip de velocidad reciente con mini-gráfica; al pulsarlo abre la tarjeta del último turno (velocidad reciente, media del turno, salida acumulada y pico, con su curva), además de los tiempos del modelo, herramientas, TTFT y la sesión completa. Al lado, un anillo de Go (la ventana más justa entre 5 horas y semanal; el centro es el mes). En **Settings → Usage**, las opciones de visualización permiten mostrar u ocultar el chip de velocidad y el de cuota de la cabecera, y tienen un interruptor aparte para la cuota de la barra de título; el bloque de cuota de la barra lateral conserva su propio interruptor. Los cambios se aplican al momento, sin reiniciar.
 
 <p align="center">
   <img src="docs/images/session-header.png" alt="Encabezado con tok/s y Go restante" width="720">
 </p>
 
-- **Panel lateral** con **Open Go usage** (`Ctrl+Alt+U`): ventanas de Go con ritmo, estadísticas de la sesión, actividad, tokens, modelos y herramientas.
+- **Panel lateral** con **Open Go usage** (`Ctrl+Alt+U`): ventanas de Go con ritmo, estadísticas de la sesión, actividad, tokens, modelos y herramientas. El menú de una sesión abre el panel de uso de esa sesión, y el menú `+` del compositor ofrece **Informe de uso** y **Actualizar cuota**.
+- **Cuota lateral y píldora**: bloque de cuota en el pie oficial de la barra lateral y píldora compacta en el extremo de la barra de título, visible fuera de sesión.
+- **Exportar CSV** en las acciones del informe: escribe los tramos del informe actual en la carpeta de datos del plugin y muestra el archivo.
 - **Console opcional.** Una clave de lectura de uso se comprueba una vez, se guarda cifrada y solo se envía a `opencode.ai`.
 
 ## Instalación
@@ -37,7 +39,7 @@ $dir = "$env:APPDATA\rune-opencode\plugins\go-usage"
 git clone https://github.com/anak1n-twelf/opencode-rune-usage.git "$dir"
 ```
 
-Hace falta OpenCode (Rune) oficial: las builds actuales (dev-1391 y posteriores) cargan `init.js`. El árbol `.luau` se retiró el 2026-12-08. Desde 0.2.4, `plugin.toml` declara las capacidades `network` y `process` que exige Rune 1.1.1. Si esa carpeta ya es un junction de desarrollo, actualiza ese checkout con git. No clones una segunda copia encima.
+Hace falta OpenCode (Rune) oficial: las builds actuales (dev-1391 y posteriores) cargan `init.js`. El manifiesto declara el contrato `1.22`. El árbol `.luau` se retiró el 2026-12-08. Desde 0.4.0 usa el slot oficial `sidebar.footer`, la píldora de cuota en `titlebar.end`, los menús contextuales, `ui.progressBar`/`ui.chart` y la exportación CSV; desde 0.3.0 el chip de cabecera muestra la tarjeta del turno; desde 0.2.4, `plugin.toml` declara las capacidades `network` y `process` que exige Rune 1.1.1. Si esa carpeta ya es un junction de desarrollo, actualiza ese checkout con git. No clones una segunda copia encima.
 
 ## Licencia
 

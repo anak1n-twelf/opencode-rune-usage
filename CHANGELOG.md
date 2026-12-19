@@ -4,6 +4,98 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 0.4.7 - 2026-12-19
+
+### Changed
+
+- The speed chart needs at least five steps; with fewer it was a bare diagonal, so the figure now stands alone.
+- Shorter labels in the three columns (Turn avg, Output, Peak) so they no longer truncate.
+
+## 0.4.6 - 2026-12-18
+
+### Changed
+
+- The speed chart beside "Recent speed" shows the session's last 40 steps across turns, so it is there even
+  when the newest turn had a single step.
+
+## 0.4.5 - 2026-12-18
+
+### Fixed
+
+- Implausible speeds such as 1090 tok/s: a step faster than 1000 tok/s is now always measured over its whole
+  time, not only when its window is under 500 ms. Reasoning tokens that arrive before the first visible token,
+  or tool arguments sent in one chunk, inflated it.
+- A four-digit speed no longer runs over the speed chip's icon: the figure has a minimum width and can grow.
+
+## 0.4.4 - 2026-12-18
+
+### Changed
+
+- Session statistics are one integrated block, with no card inside the popover: a small "Recent speed" label
+  with the icon, the figure large with the per-step chart beside it, the turn average, output and peak in
+  three equal columns, then the session totals as aligned label/value rows. The turns and steps count moved
+  into those rows.
+- The header speed chip always shows the waveform icon and no longer draws a tiny chart, which stayed empty
+  for a one-step turn.
+- The per-step chart needs at least two steps; a single step shows the figure alone.
+
+## 0.4.3 - 2026-12-18
+
+### Changed
+
+- The speed chip uses the waveform icon, so it no longer looks like the side panel button next to it.
+
+## 0.4.2 - 2026-12-18
+
+### Added
+
+- **Session header switches** on the Settings page: **Show speed chip in the session header** (`showStatsChip`) and
+  **Show quota chip in the session header** (`showQuotaChip`), both on by default. Turning one off hides its chip
+  without restarting; a hidden header chip does not call `compactLatch.resolve`.
+- **Show quota in the title bar** (`showQuotaTitlebar`, on by default) controls the compact `titlebar.end` pill
+  separately. The `sidebar.footer` block keeps its own existing switch.
+- Stores saved before these keys existed keep the new switches on.
+
+## 0.4.1 - 2026-12-18
+
+### Fixed
+
+- The session header no longer flickers between the full and compact chips when the window is narrow.
+
+## 0.4.0 - 2026-12-18
+
+### Added
+
+- **Sidebar quota block** in the official `sidebar.footer` slot, reading the slot's workspace folder (`props.directory`).
+  Registered on contract 1.22 without the fork probe or the `window.bottom` fallback.
+- **Compact quota pill** in the `titlebar.end` slot, visible outside a session, reusing the header quota chip in its
+  compact form.
+- **Context menus**: **Open Go usage** on a session row opens the usage panel for that session; the composer `+` menu
+  has **Usage report** and **Refresh quota** (reusing the report and refresh actions).
+- **Export CSV** in the usage report actions: writes the current report's buckets to the plugin data folder with
+  `App.WriteDataFileAsync` and reveals the file with `System.Reveal`.
+
+### Changed
+
+- Manifest contract raised to `1.22` (version `0.4.0`). Capabilities stay `network` and `process` (Console export and
+  Windows DPAPI key storage).
+- Quota bars in the report and quota popover use `ui.progressBar`; the even-pace marker stays as an overlay.
+- Session chip and turn-card sparklines use `ui.chart` with `kind: "sparkline"` instead of the hand-drawn SVG images
+  and their cache.
+
+## 0.3.0 - 2026-12-18
+
+### Added
+
+- **Session speed card** in the header statistics popover and the side panel: newest settled turn with recent step
+  speed and a per-step sparkline, turn average TPS, turn output tokens and peak step speed. The header chip now
+  shows a tiny sparkline beside the recent speed, and its tooltip repeats the turn figures.
+
+### Changed
+
+- The header statistics popover is 320 pt wide. The old `Last answer (TPS)` row is replaced by the turn card's
+  recent speed and turn average; LLM time, tool time, TTFT and whole-session TPS stay below the card.
+
 ## 0.2.4 - 2026-12-17
 
 ### Fixed
