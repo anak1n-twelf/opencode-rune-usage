@@ -643,7 +643,7 @@ M.new = function create(ctx, deps) {
               w: 12,
               h: 12,
               radius: 6,
-              fill: "background",
+              fill: "bg-base",
               center: true,
             },
             [ui.box({ w: 8, h: 8, radius: 4, fill: colorFor(s.key) })],

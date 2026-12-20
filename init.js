@@ -177,7 +177,7 @@ module.exports = plugin.defineWindow((ctx) => {
       helpLines.push(f.t("stats.peak") + ": " + f.tps(turn.peakTps));
     }
     // The icon always leads: a one-step turn has no speed history, and a tiny chart in the header read as noise.
-    const children = [ui.icon("waveform", { color: "icon-weak" })];
+    const children = [ui.icon("gauge", { color: "icon-weak" })];
     if (!compact) {
       // "999.9 tok/s" at size 12 tabular is about 11 * 7 pt: a minimum-width end-aligned slot keeps the
       // chip from changing width as the value ticks, and still grows for a longer figure instead of running
@@ -240,7 +240,7 @@ module.exports = plugin.defineWindow((ctx) => {
     const spark = trend ? sparkline(trend, 120, 36, "gu-spark", f.t("stats.recent")) : undefined;
     const figure = ui.col({ gap: 2, grow: 1, minW: 0 }, [
       ui.row({ gap: 6, align: "center" }, [
-        ui.icon("waveform", { color: "icon-weak" }),
+        ui.icon("gauge", { color: "icon-weak" }),
         ui.text(f.t("stats.recent"), { size: 12, color: "text-weak", truncate: true }),
       ]),
       ui.row({ gap: 6, align: "end" }, [
@@ -284,7 +284,7 @@ module.exports = plugin.defineWindow((ctx) => {
     } else if (withTitle) {
       children.push(
         ui.row({ gap: 6, align: "center", shrink: true, minW: 0 }, [
-          ui.icon("waveform", { color: "icon-weak" }),
+          ui.icon("gauge", { color: "icon-weak" }),
           ui.text(f.t("stats.title"), { size: 12, color: "text-weak", truncate: true }),
         ]),
       );
@@ -400,7 +400,7 @@ module.exports = plugin.defineWindow((ctx) => {
     const svg = parts.join("");
     let id = ringCache[svg];
     if (id === undefined) {
-      if (ringCount >= 48) {
+      if (ringCount >= 24) {
         for (const old of Object.values(ringCache)) {
           images.Release(old);
         }
@@ -456,14 +456,38 @@ module.exports = plugin.defineWindow((ctx) => {
     return renderQuotaChipView(view, props, compact);
   }
 
-  function renderQuotaChipView(view, props, compact) {
+  function renderQuotaChipView(view, props, compact, placeholder) {
     const entry = limits.want(props.directory ?? routedDir(), Limits.SLOW);
     const _ = limits.changed.Version() + clock.Version() + display.Version();
     const now = system.Now();
     const windows = model.viewWindows(entry.info, now);
     const [short, month] = model.chipReadings(windows);
     if (!short) {
-      return undefined;
+      if (!placeholder) {
+        return undefined;
+      }
+      // An empty track while the first reading loads (or after a failed one): the titlebar keeps its
+      // pill mounted, so the reading shows as soon as it lands.
+      const empty = ringImage(0, 0, undefined);
+      return ui.row({ align: "center" }, [
+        ui.row(
+          {
+            key: "gu-quota-" + (props.sessionId ?? ""),
+            px: 8,
+            h: 28,
+            radius: 6,
+            align: "center",
+            role: "button",
+            label: f.t("chip.title"),
+            help: entry.error !== undefined ? f.t("error.title") : f.t("chip.title"),
+          },
+          [
+            empty !== undefined && empty !== null
+              ? ui.image({ image: empty, w: 16, h: 16 })
+              : ui.progressCircle({ percentage: 0, size: 16, strokeWidth: 2 }),
+          ],
+        ),
+      ]);
     }
     const prefs = display.Get();
     const mode = prefs.chip ?? "remaining";
@@ -668,20 +692,36 @@ module.exports = plugin.defineWindow((ctx) => {
   // The compact quota pill at the titlebar's end stays visible outside a session too. Reuses the
   // header chip render in its compact form, using the slot's workspace folder, and follows its own
   // visibility switch instead of the session-header quota chip's.
+  ctx.AddSlot({
+    id: "quota-titlebar",
+    at: "titlebar.end",
+    render: (view, props) => {
+      const _ = display.Version();
+      if (!model.prefShown(display.Get(), "showQuotaTitlebar")) {
+        return undefined;
+      }
+      return renderQuotaChipView(view, { directory: props.directory, sessionId: props.sessionId }, true, true);
+    },
+  });
+  // Rune caches the whole titlebar as one region and rebuilds it only when its inputs change: the
+  // theme, zoom, the sidebar opening or closing, and what the titlebar items of plugins read in
+  // `show`. What a `titlebar.end` slot reads is not among them, so the pill drawn at start (before
+  // the first reading) stayed until the sidebar was toggled. This item is never shown: its `show`
+  // reads what the pill reads, which puts those signals among the titlebar's inputs, so a new
+  // reading rebuilds the titlebar and the slot with it. `alwaysInTitlebar` keeps it a titlebar
+  // input in the sidebar layout too.
   try {
-    ctx.AddSlot({
-      id: "quota-titlebar",
-      at: "titlebar.end",
-      render: (view, props) => {
-        const _ = display.Version();
-        if (!model.prefShown(display.Get(), "showQuotaTitlebar")) {
-          return undefined;
-        }
-        return renderQuotaChipView(view, { directory: props.directory, sessionId: props.sessionId }, true);
+    ctx.AddTitlebarItem({
+      id: "quota-refresh",
+      alwaysInTitlebar: true,
+      show: () => {
+        const _ = limits.changed.Version() + clock.Version() + display.Version();
+        limits.want(routedDir(), Limits.SLOW);
+        return undefined;
       },
     });
   } catch (err) {
-    // Host without the titlebar.end slot: the header chip and sidebar block still work.
+    // Host without titlebar items: the pill still shows after the titlebar's next rebuild.
   }
   const statsSpec = { id: "stats", title: f.t("stats.title"), width: 320, render: renderStatsPopover };
   const quotaSpec = { id: "quota", title: f.t("chip.title"), width: 300, render: renderQuotaPopover };

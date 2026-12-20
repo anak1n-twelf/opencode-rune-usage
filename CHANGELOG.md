@@ -4,6 +4,22 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 0.4.8 - 2026-12-20
+
+### Fixed
+
+- The quota ring in the titlebar shows again after Rune starts or reloads the plugin. Rune caches the titlebar
+  and only rebuilds it when its titlebar items change, so the ring drawn before the first reading stayed empty
+  until the sidebar was opened or closed. A hidden titlebar item now rebuilds it when a new reading lands.
+- While the first reading loads, the titlebar keeps an empty ring instead of nothing.
+- The quota ring cache stays under Rune's 32 live images per plugin (24 at most), so an evicted image can no
+  longer leave the ring blank.
+- The usage chart's hover marker uses a colour the app knows (no more "unknown colour background" warning).
+
+### Changed
+
+- The speed chip and the session statistics use a gauge icon instead of the waveform.
+
 ## 0.4.7 - 2026-12-19
 
 ### Changed
