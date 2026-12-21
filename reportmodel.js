@@ -146,6 +146,17 @@ M.valuation = function valuation(kind, pricing) {
       free: (usage) => (usage.cost ?? 0) === 0,
     };
   }
+  if (kind === "all") {
+    const charged = M.valuation("console", pricing);
+    const listed = M.valuation("local", pricing);
+    const pick = (usage) => (usage.listed ? listed : charged);
+    return {
+      value: (usage) => pick(usage).value(usage),
+      savings: (usage) => pick(usage).savings(usage),
+      priced: (usage) => pick(usage).priced(usage),
+      free: (usage) => pick(usage).free(usage),
+    };
+  }
   return {
     value: (usage) => listValue(usage.tokens, price(usage)),
     savings: (usage) => cacheSavings(usage.tokens, price(usage)),
@@ -159,15 +170,78 @@ M.valuation = function valuation(kind, pricing) {
 
 // Zen (`opencode`) and Go (`opencode-go`) count as one provider.
 M.OPENCODE = "opencode";
+// Subscriptions read as one provider each, whichever of its ids a model ran through.
+M.CLAUDE = "claude";
+M.GPT = "gpt";
+const FAMILIES = {
+  "opencode-go": M.OPENCODE,
+  "claude-agent": M.CLAUDE,
+  anthropic: M.CLAUDE,
+  openai: M.GPT,
+  "openai-codex": M.GPT,
+};
 M.providerKey = function providerKey(providerID) {
-  return providerID === "opencode-go" ? M.OPENCODE : providerID;
+  return FAMILIES[providerID] ?? providerID;
+};
+
+/**
+ * One report from several sources over the same UTC days. With a Console report, OpenCode's own usage comes from it
+ * (every device, as charged) and is left out of this computer's; without one, this computer's counts whole. `codex`
+ * is a list of usages per day. Everything that is not the Console's is marked `listed`: valued at list price.
+ */
+M.merge = function merge(starts, consoleReport, localReport, codex) {
+  const at = (report, from) => (report ? report.perDay[report.starts.indexOf(from)] : undefined);
+  const byModel = {};
+  const whole = { steps: 0, sessions: 0, activeDays: 0, streak: 0, models: [], tools: { mode: "none" } };
+  const perDay = starts.map((from, day) => {
+    const models = [];
+    const add = (usage, listed) => models.push({ ...usage, listed: listed });
+    const charged = at(consoleReport, from);
+    for (const usage of vals(charged ? charged.models : undefined)) {
+      add(usage, false);
+    }
+    const local = at(localReport, from);
+    for (const usage of vals(isTable(local) ? local.models : undefined)) {
+      if (!consoleReport || M.providerKey(usage.model.providerID) !== M.OPENCODE) {
+        add(usage, true);
+      }
+    }
+    for (const usage of vals(codex ? codex[day] : undefined)) {
+      add(usage, true);
+    }
+    let steps = 0;
+    for (const usage of models) {
+      const t = usage.tokens;
+      const key = [usage.listed, usage.model.providerID, usage.model.id, usage.model.variant ?? ""].join("\0");
+      let sum = byModel[key];
+      if (!sum) {
+        sum = { model: usage.model, listed: usage.listed, steps: 0, cost: 0, tokens: { input: 0, output: 0, reasoning: 0, cache: { read: 0, write: 0 } } };
+        byModel[key] = sum;
+        whole.models.push(sum);
+      }
+      steps += usage.steps ?? 0;
+      sum.steps += usage.steps ?? 0;
+      sum.cost += usage.cost ?? 0;
+      sum.tokens.input += t.input ?? 0;
+      sum.tokens.output += t.output ?? 0;
+      sum.tokens.reasoning += t.reasoning ?? 0;
+      sum.tokens.cache.read += t.cache.read ?? 0;
+      sum.tokens.cache.write += t.cache.write ?? 0;
+    }
+    whole.steps += steps;
+    whole.activeDays += steps > 0 ? 1 : 0;
+    whole.streak = steps > 0 ? whole.streak + 1 : 0;
+    return { steps: steps, models: models };
+  });
+  return { whole: whole, perDay: perDay, starts: starts, count: starts.length };
 };
 
 M.measure = function measure(usage, metric, valuation) {
   return metric === "tokens" ? M.processed(usage.tokens) : valuation.value(usage);
 };
 
-// One series per provider across the buckets, largest first; past `max` providers the rest fold into "other".
+// One series per provider across the buckets, largest first; past `max` providers the rest fold into "other",
+// except Claude and GPT, which always keep their own.
 M.providerSeries = function providerSeries(stats, count, metric, valuation, max) {
   const limit = max ?? 3;
   const byProvider = {};
@@ -201,7 +275,7 @@ M.providerSeries = function providerSeries(stats, count, metric, valuation, max)
   const other = new Array(count).fill(0);
   let otherTotal = 0;
   for (const [i0, series] of all.entries()) {
-    if (i0 + 1 <= limit) {
+    if (i0 + 1 <= limit || series.key === M.CLAUDE || series.key === M.GPT) {
       kept.push(series);
     } else {
       for (const [j, v] of series.values.entries()) {
@@ -210,7 +284,9 @@ M.providerSeries = function providerSeries(stats, count, metric, valuation, max)
       }
     }
   }
-  kept.push({ key: "other", values: other, total: otherTotal });
+  if (otherTotal > 0) {
+    kept.push({ key: "other", values: other, total: otherTotal });
+  }
   return kept;
 };
 
@@ -285,7 +361,7 @@ M.modelRows = function modelRows(stats, valuation) {
 };
 
 M.totals = function totals(stats, valuation) {
-  const sum = { processed: 0, cachedInput: 0, uncachedInput: 0, output: 0, reasoning: 0, cacheWrite: 0, value: 0, savings: 0 };
+  const sum = { processed: 0, cachedInput: 0, uncachedInput: 0, output: 0, reasoning: 0, cacheWrite: 0, value: 0, listed: 0, savings: 0 };
   for (const usage of isTable(stats) && isTable(stats.models) ? vals(stats.models) : []) {
     const t = usage.tokens;
     sum.processed += M.processed(t);
@@ -295,6 +371,7 @@ M.totals = function totals(stats, valuation) {
     sum.reasoning += t.reasoning ?? 0;
     sum.cacheWrite += t.cache.write ?? 0;
     sum.value += valuation.value(usage);
+    sum.listed += usage.listed ? valuation.value(usage) : 0;
     sum.savings += valuation.savings(usage);
   }
   return sum;

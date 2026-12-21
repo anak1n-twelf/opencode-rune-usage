@@ -2,7 +2,7 @@
 
 # Go usage+
 
-**Estadísticas de la sesión, la cuota de OpenCode Go y un informe con gráfico, dentro de OpenCode (Rune).**
+**La velocidad de la sesión, tus límites de OpenCode Go, Claude y ChatGPT, y un informe con gráfico, dentro de OpenCode (Rune).**
 
 *Un plugin nativo de Rune (JavaScript). No es el diálogo corto que ya trae la app.*
 
@@ -20,7 +20,9 @@ La app ya incluye un plugin que se llama **Usage**. Ese solo abre el diálogo **
 
 ## Qué incluye
 
-- **Informe** en **Settings → Usage**: Este equipo / Console, 24 h a 90 días, Coste / Tokens / Límites, desglose por modelo o por día. En Console el titular es lo cobrado. Los tokens se muestran en compacto; solo el cobro, el valor y el ahorro de caché van en dólares.
+- **Informe** en **Settings → Usage**: Todo / Este equipo / Console, 24 h a 90 días (Todo y Console empiezan en 7 días), Coste / Tokens / Límites, desglose por modelo o por día. En Console el titular es lo cobrado. Los tokens se muestran en compacto; solo el cobro, el valor y el ahorro de caché van en dólares.
+- **Todo** junta OpenCode según la Console (si está conectada), Claude y los demás proveedores usados en OpenCode en este equipo, y GPT también desde los archivos locales de Codex CLI cuando ChatGPT está conectado. No incluye lo usado en la terminal de Claude Code. El coste separa lo cobrado del valor a precio de lista.
+- **Límites de Claude y ChatGPT** (solo Windows, opcional): aparecen si conectas Claude Agent o ChatGPT en OpenCode. Los dan tu propio Claude Code y tu Codex CLI, que deben estar instalados y con la sesión iniciada; Codex, con la misma cuenta de ChatGPT que OpenCode. El plugin no abre archivos de sesión ni ve tokens. Las claves de API no tienen estos límites. No es un producto de Anthropic ni de OpenAI, y sus condiciones se aplican a tus cuentas.
 - **Encabezado de la sesión**: un chip de velocidad reciente con mini-gráfica; al pulsarlo abre la tarjeta del último turno (velocidad reciente, media del turno, salida acumulada y pico, con su curva), además de los tiempos del modelo, herramientas, TTFT y la sesión completa. Al lado, un anillo de Go (la ventana más justa entre 5 horas y semanal; el centro es el mes). En **Settings → Usage**, las opciones de visualización permiten mostrar u ocultar el chip de velocidad y el de cuota de la cabecera, y tienen un interruptor aparte para la cuota de la barra de título; el bloque de cuota de la barra lateral conserva su propio interruptor. Los cambios se aplican al momento, sin reiniciar.
 
 <p align="center">

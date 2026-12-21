@@ -4,6 +4,35 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 0.5.0 - 2026-12-21
+
+### Added
+
+- The usage report has an **All** source, the default once the Console is connected: OpenCode as the Console reports
+  it, Claude and other providers from OpenCode on this computer, and GPT also from Codex's local session files, each
+  with its total and its models. Cost keeps what was charged apart from the value at list price.
+- The report's **Limits** view and its warnings include Claude and GPT, named by provider.
+- GPT (ChatGPT plan) limits when ChatGPT is connected in OpenCode: a GPT glyph (two horizontal bars, 5 hours above
+  the week) in the header chip when a GPT model is selected, and a GPT section in the popover, sidebar and side panel.
+  The titlebar is unchanged. Codex CLI reports them through its documented `app-server`. Windows only.
+- Claude plan limits (5-hour and weekly) beside the Go ones when Claude Agent is connected in OpenCode: in the
+  header chip, the titlebar ring, the sidebar block, the popover and the side panel. The header chip
+  shows only the provider of the model selected in the composer.
+- Claude Code reports its own limits (`/usage`, no tokens spent). The plugin never opens a login file or sees a token.
+- Claude is drawn as two upright bars (5 hours, week) instead of Go's ring.
+- The account is the one Claude Agent uses (`settings.configDir` in `opencode.jsonc`). Windows only. With several
+  folders, only the first is read.
+
+### Changed
+
+- The sidebar block draws a bar per window and puts the tightest window's reset beside the provider's name, so it is no longer cut. It sits on the chat area's background, apart from the session list.
+- The speed card has a smaller chart beside the speed, compares it with the session average and groups the rest in two rows. The turn's output tokens stay in the chip's tooltip.
+- The title bar quota setting is marked experimental: with the sidebar layout it may stay empty after a restart.
+
+### Fixed
+
+- The limits popover no longer stretches across the window when a provider's message is long: it keeps a fixed width, the message wraps, and a narrow or short window gets one line per limit, scrolling only if that still does not fit.
+
 ## 0.4.8 - 2026-12-20
 
 ### Fixed

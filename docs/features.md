@@ -6,7 +6,7 @@ Go usage+ (`id = "go-usage"`) adds three surfaces. The built-in **Usage** plugin
 
 **Settings → Usage** (`report.nav`). Command **Open usage report**.
 
-- Sources: **This computer** (local session stats) and **Console** (workspace export, UTC days, up to 90 days).
+- Sources: **All** (OpenCode from the Console when connected, Claude and the rest from this computer, GPT also from Codex; UTC days; usage in the Claude Code terminal is not included), **This computer** (local session stats) and **Console** (workspace export, UTC days, up to 90 days).
 - Ranges: past 24 hours, 7, 30 and 90 days. Console hides the 24-hour range.
 - Measures: **Cost**, **Tokens**, **Limits**.
 - Cost on this computer is list price per model. Cost on Console is what was charged. Go usage inside its allowance, free models and your own subscriptions show as $0.
@@ -23,6 +23,21 @@ Registered on `session.header`:
 - Go chip: ring for the tighter of the 5-hour and weekly windows, monthly share in the centre, label from the chosen window.
 
 A sidebar quota block is registered only where the host has `sidebar.footer` or the older bottom strip. The official 1.15 app has neither, so that block stays off and its setting is hidden.
+
+## Claude limits
+
+When **Claude Agent** is connected in OpenCode, the header chip, titlebar ring, sidebar block, popover and
+side panel also show the Claude plan's 5-hour and weekly windows. The header chip shows only the provider of the model selected
+in the composer, and nothing for a provider other than Go, Claude or GPT. Claude is drawn as two upright bars (5 hours, week)
+instead of Go's ring. Claude Code itself reports them (`/usage`, no tokens spent), every ten minutes while shown. Needs a recent Claude Code. Windows only. With
+several account folders, only the first one is read. The Settings report's **Limits** view shows them too.
+
+## GPT limits
+
+When ChatGPT is connected in OpenCode (not an API key), the popover, sidebar block and side panel also show its plan
+windows. A GPT model selected in the composer gives the header chip GPT's glyph: two horizontal bars, 5 hours on top and the
+week below. The titlebar is unchanged and still shows only Go and Claude. Codex CLI reports them, so it has to be installed
+and signed in with the same ChatGPT account. Read every ten minutes while shown. Windows only.
 
 ## Side panel
 

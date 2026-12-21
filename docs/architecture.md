@@ -12,8 +12,13 @@ The `.luau` tree was removed on 2026-12-08; the JavaScript tree is the only one.
 | `reportmodel.js` | Buckets, list price, cache savings, provider series |
 | `chart.js` | Area chart as an SVG for `Images.FromSvg` |
 | `limits.js` | `GET /api/experimental/usage/limits` and the Go windows |
+| `planlimits.js` | What both plan limits share: the OpenCode connection, when to read, the window views |
+| `claude.js` | Claude plan limits: asks the installed Claude Code for `/usage` in Claude Agent's folder |
+| `gpt.js` | GPT plan limits: asks Codex CLI's `app-server` for `account/rateLimits/read` |
+| `codexusage.js` | GPT tokens per hour and model from Codex CLI's local session files, for the report's All source |
 | `console.js` | Optional export from `https://opencode.ai/console/api/v2/usage/export` |
 | `sessionstats.js` | Per-session turns, steps and tokens per second |
+| `popoverlayout.js` | Width of the limits popover and when it draws one line per limit |
 | `model.js` | Small shared model helpers |
 | `util.js` | `f.t`, compact numbers, currency |
 | `locales/en.json`, `locales/es.json` | Every user-facing string |
@@ -25,3 +30,22 @@ Psychoscript's `Date` has no local time zone, so the JavaScript tree takes the l
 `System.UtcOffset` to start day buckets at local midnight.
 
 The chart image is cached. Hover does not redraw it. Hit columns follow the nearest sample: the first and last days take half a gap, the rest a full gap, which is the same split the curve uses for `(index - 1) / (count - 1)`.
+
+## Design decisions
+
+- **One glyph shape per provider** in compact surfaces (titlebar, session header), in a fixed order: Go is the ring,
+  Claude two upright bars (5 hours, week), GPT two horizontal rails (5 hours above the week). Provider names go in the
+  tooltip, popover, sidebar and panel, not beside the glyph. A glyph made of several parts can read as several
+  providers, so keep its number beside it where there is room.
+- **The session header shows the provider of the model selected in the composer** (`Composer.Model().providerId`,
+  falling back to the session's `providerId`), so it changes before anything is sent. Providers without plan limits
+  show nothing there.
+- **Plan limits come from the vendor's own program, never from its login.** They show only for an account connected in
+  OpenCode (`GET /api/integration`: `claude-agent` by `external`, `openai` by `oauth`; API keys have no such windows).
+  Do not read `.credentials.json` or `auth.json`, and do not call `api/oauth/usage` or `wham/usage`: they are private,
+  throttle clients, and Anthropic does not let other apps handle its session tokens. Each read starts a process, so it
+  happens every ten minutes while shown, or on Refresh.
+- **Codex has its own sign-in.** When OpenCode and Codex both say whose account they hold and they differ, no figures are
+  shown; when OpenCode does not say, it cannot be checked. `resetsAt` is in epoch seconds and `windowDurationMins` in minutes.
+- **Titlebar redraw with side tabs:** the setting is marked "(experimental)" in every locale. Do not resume work on the
+  redraw unless asked.

@@ -2,7 +2,7 @@
 
 # Go usage+
 
-**Session statistics, an OpenCode Go quota chip, and a usage report with charts inside OpenCode (Rune).**
+**Session speed, your OpenCode Go, Claude and ChatGPT limits, and a usage report with charts inside OpenCode (Rune).**
 
 *A native Rune plugin (JavaScript). Not the small built-in Usage dialog.*
 
@@ -25,6 +25,7 @@ Rune already ships a built-in plugin named **Usage**. That one is only the **Vie
 
 - **Native UI.** `ui.*` nodes and host services. No DOM, CSS, web view or second window.
 - **Local first.** Session stats and Go limits come from the OpenCode server on your machine.
+- **Claude and ChatGPT limits, the official way.** Shown only when you connect Claude Agent or ChatGPT in OpenCode. Your own Claude Code and Codex CLI report them; the plugin never opens a login file or sees a token.
 - **Console is opt-in.** A usage-read API key is checked once, then stored encrypted, and is sent only to `opencode.ai`.
 
 ## Feature tour
@@ -35,10 +36,12 @@ Rune already ships a built-in plugin named **Usage**. That one is only the **Vie
 
 | Control | What it does |
 | --- | --- |
-| This computer / Console | Local session history, or the Console export from every device in the workspace |
-| Past 24h / 7 / 30 / 90 days | Console has no past-24-hours view; it starts at 7 days |
-| Cost / Tokens / Limits | Money, token volume, or the Go windows with pace |
+| All / This computer / Console | Every provider together, local session history, or the Console export from every device in the workspace |
+| Past 24h / 7 / 30 / 90 days | All and Console have no past-24-hours view; they start at 7 days |
+| Cost / Tokens / Limits | Money, token volume, or the Go, Claude and GPT windows with pace |
 | Model / Day | Breakdown of the same range |
+
+**All** adds up OpenCode as the Console reports it (once connected), Claude and other providers used in OpenCode on this computer, and GPT also from Codex CLI's local session files when ChatGPT is connected. Usage in the Claude Code terminal is not included. Its cost keeps what OpenCode charged apart from the value at list price.
 
 On **Console + Cost** the headline is what the Console charged. Token counts stay compact (`8.31B`, `386M`). Only Charged, list-price value and cache savings are dollars. The chart marks the day under the pointer. **Export CSV** writes the current report's buckets to the plugin data folder and reveals the file.
 
@@ -54,6 +57,7 @@ Two chips sit in the session header:
 
 - **Session statistics** — recent step speed with a tiny sparkline (its tooltip repeats the turn figures). The popover opens a card for the newest settled turn: recent speed with its per-step curve, turn average TPS, turn output tokens and peak step speed, followed by LLM time, tool time, time to first token, whole-session TPS and the turn/step counts.
 - **Go quota** — a ring for the tighter of the 5-hour and weekly windows, a monthly pie in the centre, and a number that reads the monthly window by default (used or remaining). A compact quota pill sits at the titlebar's end and stays visible outside a session; the quota block also appears above the sidebar footer.
+- **Claude and GPT** — with one of their models selected in the composer, the chip shows that plan's limits instead of Go's. Its popover, the sidebar block and the side panel list every connected plan.
 
 **Display options** on the same Settings page chooses which window the number reads and whether it shows used or left. It also has switches to show or hide the speed chip and the quota chip in the session header, and a separate switch for the quota pill in the title bar; the sidebar quota block keeps its own switch. Changes apply immediately without restarting.
 
@@ -73,6 +77,7 @@ The built-in **View usage** command still owns the modal with budgets, callouts 
   manifest declares contract `1.22` and names no entry. The `.luau` tree was removed on 2026-12-08. Since 0.2.4, `plugin.toml`
   declares the `network` and `process` capabilities that Rune 1.1.1 requires.
 - A connected OpenCode server. Go windows need an OpenCode Go subscription. The Console chart needs an optional usage-read key.
+- Claude and ChatGPT limits (Windows only, optional): Claude Agent or ChatGPT connected in OpenCode, and a recent Claude Code or Codex CLI signed in on this computer. Codex should use the same ChatGPT account as OpenCode. API keys have no such limits.
 - No Node.js build for the plugin itself. `node scripts/check.mjs` only checks this repository.
 
 ### Windows (PowerShell)
@@ -102,6 +107,7 @@ On macOS the plugins directory is `~/Library/Application Support/rune-opencode/p
 ## Privacy and security
 
 - Local stats and Go limits are read from the OpenCode server on this machine (`/api/experimental/session/stats`, `/api/experimental/usage/limits`, session messages, the model list).
+- Claude and ChatGPT limits come from the Claude Code and Codex CLI installed on this computer, which use their own sign-ins. This is not an Anthropic or OpenAI product, and their terms apply to your accounts.
 - The Console key, if you connect one, is encrypted with Windows DPAPI for your user and sent only to `https://opencode.ai`. It is not in this repository and not written to logs.
 - No account ids, session titles or personal paths are committed here.
 
@@ -121,7 +127,7 @@ Settings → Usage              OpenCode server (local)
 https://opencode.ai/console/api/v2/usage/export
 ```
 
-`init.js` registers the header chips, the Settings page, the side panel and the commands. `report.js` draws the report. `chart.js` builds the area chart. `console.js` reads the export. `limits.js` reads the Go windows.
+`init.js` registers the header chips, the Settings page, the side panel and the commands. `report.js` draws the report. `chart.js` builds the area chart. `console.js` reads the export. `limits.js` reads the Go windows; `claude.js` and `gpt.js` ask Claude Code and Codex CLI for theirs.
 
 ## Development
 
@@ -147,4 +153,4 @@ That checks the manifest, the entry point, `icons/usage.svg`, and that every `f.
 
 [MIT](LICENSE) © 2026 Anak1n (TWELF Tech and Design).
 
-OpenCode is a product of Anomaly Innovations. This is an independent community plugin and is not affiliated with or endorsed by OpenCode.
+OpenCode is a product of Anomaly Innovations. This is an independent community plugin and is not affiliated with or endorsed by OpenCode, Anthropic or OpenAI.
