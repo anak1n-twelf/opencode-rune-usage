@@ -180,8 +180,16 @@ const FAMILIES = {
   openai: M.GPT,
   "openai-codex": M.GPT,
 };
+// Providers served from this computer or its network read as one: "Local".
+M.LOCAL = "local";
+let localIds = new Set();
+const PRIVATE_HOST = /^https?:\/\/(localhost|127\.|0\.0\.0\.0|\[::1\]|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|[^/:]+\.local([:/]|$))/i;
+// `providers` is a `GET /api/provider` list; report.js passes it on each render.
+M.setProviders = function setProviders(providers) {
+  localIds = new Set(vals(providers).filter((p) => isTable(p) && isTable(p.settings) && PRIVATE_HOST.test(String(p.settings.baseURL ?? ""))).map((p) => p.id));
+};
 M.providerKey = function providerKey(providerID) {
-  return FAMILIES[providerID] ?? providerID;
+  return FAMILIES[providerID] ?? (localIds.has(providerID) ? M.LOCAL : providerID);
 };
 
 /**

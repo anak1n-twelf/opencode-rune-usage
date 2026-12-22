@@ -2,6 +2,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const codex = require("../codexusage");
 const rm = require("../reportmodel");
+const consoleLib = require("../console");
 const claudeCode = require("../claudeusage");
 
 const DAY = 86_400_000;
@@ -60,6 +61,30 @@ test("the provider filter narrows totals, days and models", () => {
   assert.equal(rm.totals(only.whole, rm.valuation("all", pricing)).processed, 5);
   assert.deepEqual([only.whole.steps, only.whole.activeDays], [1, 1]);
   assert.deepEqual(only.perDay.map((d) => d.models.length), [0, 1]);
+});
+
+test("providers on this computer or its network read as one", () => {
+  rm.setProviders([
+    { id: "basalt", settings: { baseURL: "http://127.0.0.1:8081/v1" } },
+    { id: "lan", settings: { baseURL: "http://192.168.1.20:11434" } },
+    { id: "cloud", settings: { baseURL: "https://api.example.com/v1" } },
+    { id: "openai" },
+  ]);
+  assert.deepEqual(["basalt", "lan", "cloud", "openai"].map(rm.providerKey), ["local", "local", "cloud", "gpt"]);
+  rm.setProviders([]);
+});
+
+test("the Console history: all once, then the last week laid over it", () => {
+  const now = Date.parse("2026-12-22T12:00:00Z");
+  const row = (day, requests) => ({ day, userId: "person@example.com", provider: "opencode", model: "m", requests, input: 1, output: 0, cacheRead: 0, cacheWrite: 0, cost: 0 });
+  assert.equal(consoleLib.rangeFor(undefined, now), "90d");
+  const first = consoleLib.mergeHistory(undefined, [row("2026-11-01", 1), row("2026-12-21", 2)], "90d", now);
+  assert.equal(consoleLib.rangeFor(first, now + 3_600_000), "7d");
+  assert.equal(consoleLib.rangeFor(first, now + 7 * DAY), "90d");
+  const next = consoleLib.mergeHistory(first, [row("2026-12-21", 5)], "7d", now);
+  assert.deepEqual(next.rows.map((r) => [r.day, r.requests]), [["2026-11-01", 1], ["2026-12-21", 5]]);
+  assert.doesNotMatch(JSON.stringify(next), /example\.com/);
+  assert.equal(consoleLib.toStats(next.rows, 90, now).whole.sessions, 1);
 });
 
 test("Claude and GPT never fold into the rest", () => {

@@ -12,6 +12,7 @@ const Codex = require("./codexusage");
 const ClaudeCode = require("./claudeusage");
 const Claude = require("./claude");
 const chart = require("./chart");
+const providerIcon = require("./providericons");
 const consoleLib = require("./console");
 const Limits = require("./limits");
 
@@ -32,6 +33,8 @@ const BLOCK = Object.freeze({ gap: 10 });
 // Desktop's first series is its chart blue; `status-info` is the palette's bright blue (the
 // avatar blue resolves darker, and the theme's accent foreground isn't in Theme.Resolve at all).
 const SERIES = ["status-info", "avatar-orange", "avatar-green", "status-warning"];
+// T3 Code's brand colours (usageProviders.ts); a hex is used as it is, anything else is a theme token.
+const BRAND = { opencode: "#5b9bbd", claude: "#d97757", gpt: "text-strong", local: "#4d9f8a" };
 // report.tsx's TypeBar: input, cache and write are the text colour at 78, 34 and 20 percent; output
 // is the series blue and reasoning the same blue at 55 percent.
 const TYPE_COLORS = {
@@ -102,8 +105,41 @@ M.new = function create(ctx, deps) {
   const commands = ctx.GetService("Commands");
   const con = consoleLib.new(ctx);
   const changed = ctx.CreateSignal();
-  const codex = Codex.new(ctx, () => changed.Fire());
-  const claudeCode = ClaudeCode.new(ctx, () => changed.Fire());
+  // The last figures read, kept so the report opens with them while fresh ones load. Counts only.
+  const store = ctx.GetService("Store");
+  const kept = {};
+  function keptValue(name) {
+    kept[name] = kept[name] ?? { value: store.Value("cache-" + name, ""), parsed: undefined, text: "" };
+    return kept[name];
+  }
+  function recall(name) {
+    const k = keptValue(name);
+    const text = k.value.Get();
+    if (text !== k.text) {
+      k.text = text;
+      try {
+        k.parsed = text === "" ? undefined : JSON.parse(text);
+      } catch (e) {
+        k.parsed = undefined;
+      }
+    }
+    return k.parsed;
+  }
+  function remember(name, data) {
+    keptValue(name).value.Set(data === undefined ? "" : JSON.stringify(data));
+  }
+  const codex = Codex.new(ctx, () => {
+    if (codex.rows) {
+      remember("codex", codex.rows);
+    }
+    changed.Fire();
+  });
+  const claudeCode = ClaudeCode.new(ctx, () => {
+    if (claudeCode.rows) {
+      remember("claudecode", claudeCode.rows);
+    }
+    changed.Fire();
+  });
   const keyEditor = ctx.CreateEditor("");
   let disposed = false;
   ctx.Disposing.Connect(() => {
@@ -123,7 +159,7 @@ M.new = function create(ctx, deps) {
     localLoading: false,
     localFailed: false,
     localGen: 0,
-    // The Console export, per range.
+    // The Console history (all ranges come from it) and the reports made from it.
     consoleReports: {},
     consoleLoading: false,
     consoleError: undefined,
@@ -146,15 +182,28 @@ M.new = function create(ctx, deps) {
     return report.__guIdentity;
   }
   // Colour follows the provider, never its rank; providers without a colour of their own share the last.
-  const slots = { [rm.OPENCODE]: 0, [rm.CLAUDE]: 1, [rm.GPT]: 2 };
   function colorFor(key) {
     if (key === "other") {
       return "text-weaker";
     }
-    if (slots[key] === undefined) {
-      slots[key] = 3;
+    return BRAND[key] ?? SERIES[3];
+  }
+  function resolveColor(color) {
+    return color.startsWith("#") ? color : theme.Resolve(color);
+  }
+  const iconCache = {};
+  // The provider's mark, or a dot of its series colour where there is none.
+  function mark(key, size) {
+    const dark = theme.IsDark() !== false;
+    const ink = theme.Resolve("text-strong").slice(0, 7);
+    const id = key + ":" + dark + ":" + ink;
+    if (!(id in iconCache)) {
+      const svg = providerIcon(key, ink, dark);
+      iconCache[id] = svg ? images.FromSvg(svg) : undefined;
     }
-    return SERIES[slots[key]];
+    return iconCache[id]
+      ? ui.image({ image: iconCache[id], w: size, h: size, fit: "contain", label: key })
+      : ui.box({ w: size - 4, h: size - 4, radius: size, fill: colorFor(key) });
   }
 
   function source() {
@@ -177,6 +226,30 @@ M.new = function create(ctx, deps) {
     return state.range === "week" ? 7 : state.range === "month" ? 30 : 90;
   }
 
+  // The Console report of a range, made from the kept history.
+  function consoleReport(range) {
+    const history = recall("console-history");
+    if (!range || !history) {
+      return undefined;
+    }
+    const count = range === "7d" ? 7 : range === "30d" ? 30 : 90;
+    const id = history.at + ":" + Math.floor(system.Now() / DAY);
+    let made = state.consoleReports[range];
+    if (!made || made.id !== id) {
+      const report = consoleLib.toStats(history.rows, count, system.Now());
+      report.count = count;
+      report.range = range;
+      made = { id: id, report: report };
+      state.consoleReports[range] = made;
+    }
+    return made.report;
+  }
+
+  function forgetConsole() {
+    clear(state.consoleReports);
+    remember("console-history", undefined);
+  }
+
   // This computer's report, when the one loaded has the days the source needs: UTC beside the Console, else local.
   function localReport(utc) {
     return state.localReport && state.localReport.utc === utc ? state.localReport : undefined;
@@ -184,7 +257,7 @@ M.new = function create(ctx, deps) {
 
   // Codex's own files count only where ChatGPT is connected in OpenCode.
   function codexRows() {
-    return deps.gptLinked(directory()) ? codex.rows : undefined;
+    return deps.gptLinked(directory()) ? codex.rows ?? recall("codex") : undefined;
   }
 
   // Claude Code's own files count only where OpenCode's Claude Agent is set up: its folder, else undefined.
@@ -194,13 +267,13 @@ M.new = function create(ctx, deps) {
   }
 
   function claudeRows() {
-    return claudeFolder() !== undefined ? claudeCode.rows : undefined;
+    return claudeFolder() !== undefined ? claudeCode.rows ?? recall("claudecode") : undefined;
   }
 
   // OpenCode from the Console, the other providers from this computer, GPT also from Codex and Claude also from Claude
   // Code, as far as each has loaded.
   function mergedReport() {
-    const charged = con.connected() ? state.consoleReports[exportRange() ?? ""] : undefined;
+    const charged = con.connected() ? consoleReport(exportRange()) : undefined;
     const loaded = localReport(true);
     const local = loaded && loaded.range === state.range ? loaded : undefined;
     // Without the Console's half, this computer's OpenCode usage would stand in for it and then jump.
@@ -229,7 +302,7 @@ M.new = function create(ctx, deps) {
       return mergedReport();
     }
     if (source() === "console") {
-      return con.connected() ? state.consoleReports[exportRange() ?? ""] : undefined;
+      return con.connected() ? consoleReport(exportRange()) : undefined;
     }
     return localReport(false);
   }
@@ -332,27 +405,31 @@ M.new = function create(ctx, deps) {
     changed.Fire();
   }
 
-  // Reads the Console export for a range. Async.
-  async function loadConsole(range, refresh) {
+  // Brings the Console history up to date: all of it the first time, the last week afterwards. Async.
+  async function loadConsole(refresh) {
+    const history = recall("console-history");
+    if (!refresh && history && system.Now() - history.at < SETTLED) {
+      return;
+    }
     state.consoleLoading = true;
     state.consoleError = undefined;
     changed.Fire();
+    const range = consoleLib.rangeFor(history, system.Now());
+    const started = system.Now();
     const result = await con.export(range, refresh);
+    console.log("usage: Console export " + range + " took " + ((system.Now() - started) / 1000).toFixed(1) + " s");
     state.consoleLoading = false;
     if (disposed) {
       return;
     }
     if (!result.ok || typeof result.csv !== "string") {
       state.consoleError = result.error ?? "server";
-      if (result.error === "disconnected" || result.error === "unauthorized" || result.error === "forbidden") {
-        clear(state.consoleReports);
+      // A key that could not be unlocked this time keeps what was read before.
+      if (!con.connected() || result.error === "unauthorized" || result.error === "forbidden") {
+        forgetConsole();
       }
     } else {
-      const count = range === "7d" ? 7 : range === "30d" ? 30 : 90;
-      const report = consoleLib.toStats(consoleLib.parse(result.csv), count, result.updatedAt ?? system.Now());
-      report.count = count;
-      report.range = range;
-      state.consoleReports[range] = report;
+      remember("console-history", consoleLib.mergeHistory(history, consoleLib.parse(result.csv), range, result.updatedAt ?? system.Now()));
     }
     changed.Fire();
   }
@@ -366,7 +443,7 @@ M.new = function create(ctx, deps) {
       const range = exportRange();
       if (range && con.connected()) {
         task.spawn(async () => {
-          await loadConsole(range, true);
+          await loadConsole(true);
         });
       }
       if (source() === "console") {
@@ -418,7 +495,7 @@ M.new = function create(ctx, deps) {
         state.consoleLoading = true;
         task.defer(async () => {
           state.consoleLoading = false;
-          await loadConsole(range, false);
+          await loadConsole(false);
         });
       }
     }
@@ -426,11 +503,22 @@ M.new = function create(ctx, deps) {
 
   // Names and list prices, from the server's model and provider lists (cached reads, safe in a render).
   // Returns [models, providers].
+  // A read that failed (the server not up yet) stays failed until its version changes: try again, later each time.
+  let catalogRead = 1;
+  let catalogRetry = false;
   function catalog() {
     const dir = directory();
     const q = dir ? "?location%5Bdirectory%5D=" + server.EncodeUri(dir) : "";
-    const models = server.Resource("/api/model" + q, 1);
-    const providers = server.Resource("/api/provider" + q, 1);
+    const models = server.Resource("/api/model" + q, catalogRead);
+    const providers = server.Resource("/api/provider" + q, catalogRead);
+    if ((models.status === "error" || providers.status === "error") && !catalogRetry && catalogRead < 8) {
+      catalogRetry = true;
+      task.delay(Math.min(30, 2 ** catalogRead), () => {
+        catalogRetry = false;
+        catalogRead += 1;
+        changed.Fire();
+      });
+    }
     const m = models.json && isTable(models.json.data) ? vals(models.json.data) : [];
     const p = providers.json && isTable(providers.json.data) ? vals(providers.json.data) : [];
     return [m, p];
@@ -629,6 +717,8 @@ M.new = function create(ctx, deps) {
       const result = await con.connect(keyEditor.Text());
       state.connecting = false;
       if (result.ok) {
+        // Another key may see another workspace.
+        forgetConsole();
         keyEditor.SetText("");
         state.source = "console";
       } else {
@@ -695,7 +785,7 @@ M.new = function create(ctx, deps) {
     const image = view.Memo("gu-chart-image", version, () => {
       const data = [];
       for (const s of series) {
-        data.push({ key: s.key, color: theme.Resolve(colorFor(s.key)), values: s.values });
+        data.push({ key: s.key, color: resolveColor(colorFor(s.key)), values: s.values });
       }
       const [svg, ticks, top] = chart.svg(data, count, theme.Resolve("border-base"));
       if (state.chartImage !== undefined && state.chartImage !== null) {
@@ -792,9 +882,19 @@ M.new = function create(ctx, deps) {
         const v = s.values[hover - 1] ?? 0;
         lines.push(
           ui.row({ gap: 6, align: "center" }, [
-            ui.box({ w: 6, h: 6, radius: 3, fill: colorFor(s.key) }),
+            mark(s.key, 12),
             ui.text(providerName(s.key), { size: 11, color: "text-weak", grow: 1, shrink: true, truncate: true }),
             ui.text(format(v), { size: 11, color: "text-strong", tabular: true }),
+          ]),
+        );
+      }
+      if (series.length > 1) {
+        const total = series.reduce((sum, s) => sum + (s.values[hover - 1] ?? 0), 0);
+        lines.push(
+          ui.divider({ key: "gu-tip-line" }),
+          ui.row({ gap: 6, align: "center" }, [
+            ui.text(f.t("report.total"), { size: 11, color: "text-weak", grow: 1 }),
+            ui.text(format(total), { size: 11, color: "text-strong", tabular: true }),
           ]),
         );
       }
@@ -863,6 +963,7 @@ M.new = function create(ctx, deps) {
     const src = source();
     const consoleConnected = con.connected();
     const [models, providers] = catalog();
+    rm.setProviders(providers);
     function pricing(providerID, id) {
       return rm.priceOf(models, providerID, id);
     }
@@ -880,6 +981,8 @@ M.new = function create(ctx, deps) {
         return f.t("report.other");
       } else if (id === rm.OPENCODE) {
         return f.t("provider.opencode");
+      } else if (id === rm.LOCAL) {
+        return f.t("provider.local");
       } else if (id === rm.CLAUDE || id === rm.GPT) {
         return f.t(id + ".name");
       }
@@ -989,8 +1092,8 @@ M.new = function create(ctx, deps) {
     const picked = chosen(known);
     const shows = (key) => picked.length === 0 || picked.includes(key);
     if (known.length > 1) {
-      const button = (key, label, on, press) =>
-        ui.button({
+      const button = (key, label, on, press) => {
+        const node = ui.button({
           key: "gu-provider:" + key,
           text: label,
           size: "small",
@@ -1001,6 +1104,8 @@ M.new = function create(ctx, deps) {
             changed.Fire();
           },
         });
+        return key === "*" ? node : ui.row({ key: "gu-chip:" + key, gap: 2, align: "center" }, [mark(key, 14), node]);
+      };
       body.push(
         ui.row({ key: "gu-providers", gap: 4, wrap: true, align: "center" }, [
           button("*", f.t("report.filter.all"), picked.length === 0, () => {
@@ -1026,12 +1131,6 @@ M.new = function create(ctx, deps) {
         body.push(providerLimits(p, now));
       }
     } else {
-      const go = shows(rm.OPENCODE) ? banner(entry, now, others.length > 0 ? GO_NAME : undefined) : undefined;
-      for (const node of [go, ...others.filter((p) => shows(p.id)).map((p) => bannerView(p.windows, now, p.name))]) {
-        if (node) {
-          body.push(node);
-        }
-      }
       if (src === "console" && !consoleConnected) {
         body.push(connectCard(view));
       }
@@ -1098,7 +1197,8 @@ M.new = function create(ctx, deps) {
         for (const s of series) {
           legend.push(
             ui.row({ key: s.key, gap: 6, align: "center" }, [
-              ui.box({ w: 8, h: 8, radius: 4, fill: colorFor(s.key) }),
+              mark(s.key, 14),
+              ui.box({ w: 8, h: 2, radius: 1, fill: colorFor(s.key) }),
               ui.text(providerName(s.key), WEAK),
               src === "all" ? ui.text(format(s.total), BODY, { weight: "medium", tabular: true }) : undefined,
             ].filter((node) => node !== undefined)),
@@ -1392,7 +1492,7 @@ M.new = function create(ctx, deps) {
                 size: "small",
                 onPress: () => {
                   con.disconnect();
-                  clear(state.consoleReports);
+                  forgetConsole();
                   state.consoleKey = "";
                   changed.Fire();
                 },

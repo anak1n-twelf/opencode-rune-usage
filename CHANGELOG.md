@@ -4,6 +4,22 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 0.7.0 - 2026-12-22
+
+### Changed
+
+- The Console export is downloaded in full once and kept; after that only the last week is asked for. 7, 30 and 90
+  days come from what is kept, and the report opens with the last figures while fresh ones load.
+- The saved Console key is unlocked once per run instead of before every download.
+- Providers served from this computer or its network show as one, **Local**.
+- Each provider has its mark, and the chart draws one soft layer per provider with a total on hover.
+- Limit warnings appear in the **Limits** view only.
+
+### Fixed
+
+- A slow key unlock no longer reports the Console as not connected or discards what was read.
+- A model or provider list that failed to load on a cold start is read again.
+
 ## 0.6.0 - 2026-12-22
 
 ### Added

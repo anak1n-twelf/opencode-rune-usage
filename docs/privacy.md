@@ -5,7 +5,8 @@
 - Session statistics, Go limits and the model list are read from the OpenCode server you are already connected to.
 - The report's **All** source reads Codex CLI's and Claude Code's session files on this computer and keeps only hours,
   model names and token counts. Prompts and replies are not kept, shown or sent.
-- Display preferences and the encrypted Console key live in the plugin stores on this computer.
+- Display preferences, the encrypted Console key and the last figures read (days, model names, token counts and cost;
+  no ids) live in the plugin stores on this computer. The unlocked key is held in memory only while the plugin runs.
 - Nothing in this repository is an API key, a session id, a prompt or a personal path.
 
 ## Leaves the machine only if you connect Console
