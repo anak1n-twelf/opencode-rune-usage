@@ -4,6 +4,15 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 0.6.0 - 2026-12-22
+
+### Added
+
+- **All** also counts Claude used outside OpenCode, from Claude Code's session files on this computer. Sessions that
+  OpenCode's Claude Agent ran are left to OpenCode, so they count once. Windows only.
+- A provider filter on the usage report: all of them, one, or several. It applies to the figures, the chart, the
+  warnings, the limits and the CSV.
+
 ## 0.5.0 - 2026-12-21
 
 ### Added

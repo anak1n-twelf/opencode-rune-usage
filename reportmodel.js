@@ -186,10 +186,10 @@ M.providerKey = function providerKey(providerID) {
 
 /**
  * One report from several sources over the same UTC days. With a Console report, OpenCode's own usage comes from it
- * (every device, as charged) and is left out of this computer's; without one, this computer's counts whole. `codex`
- * is a list of usages per day. Everything that is not the Console's is marked `listed`: valued at list price.
+ * (every device, as charged) and is left out of this computer's; without one, this computer's counts whole. `files`
+ * is a list of usages per day, read from Codex's and Claude Code's own files. Everything that is not the Console's is marked `listed`: valued at list price.
  */
-M.merge = function merge(starts, consoleReport, localReport, codex) {
+M.merge = function merge(starts, consoleReport, localReport, files) {
   const at = (report, from) => (report ? report.perDay[report.starts.indexOf(from)] : undefined);
   const byModel = {};
   const whole = { steps: 0, sessions: 0, activeDays: 0, streak: 0, models: [], tools: { mode: "none" } };
@@ -206,7 +206,7 @@ M.merge = function merge(starts, consoleReport, localReport, codex) {
         add(usage, true);
       }
     }
-    for (const usage of vals(codex ? codex[day] : undefined)) {
+    for (const usage of vals(files ? files[day] : undefined)) {
       add(usage, true);
     }
     let steps = 0;
@@ -234,6 +234,36 @@ M.merge = function merge(starts, consoleReport, localReport, codex) {
     return { steps: steps, models: models };
   });
   return { whole: whole, perDay: perDay, starts: starts, count: starts.length };
+};
+
+// The provider families a report has usage from.
+M.providersIn = function providersIn(report) {
+  const keys = [];
+  for (const usage of isTable(report) ? vals(report.whole.models) : []) {
+    const key = M.providerKey(usage.model.providerID);
+    if (!keys.includes(key)) {
+      keys.push(key);
+    }
+  }
+  return keys;
+};
+
+// The report with only the chosen provider families. Sessions and tools are not split by provider, so tools go.
+M.only = function only(report, chosen) {
+  const keep = (usage) => chosen.includes(M.providerKey(usage.model.providerID));
+  let steps = 0;
+  let activeDays = 0;
+  let streak = 0;
+  const perDay = report.perDay.map((day) => {
+    const models = isTable(day) ? vals(day.models).filter(keep) : [];
+    const n = models.reduce((sum, usage) => sum + (usage.steps ?? 0), 0);
+    steps += n;
+    activeDays += models.length > 0 ? 1 : 0;
+    streak = models.length > 0 ? streak + 1 : 0;
+    return { steps: n, models: models };
+  });
+  const whole = { ...report.whole, models: vals(report.whole.models).filter(keep), steps: steps, activeDays: activeDays, streak: streak, tools: { mode: "none" } };
+  return { whole: whole, perDay: perDay, starts: report.starts, count: report.count ?? report.starts.length, range: report.range, utc: report.utc };
 };
 
 M.measure = function measure(usage, metric, valuation) {

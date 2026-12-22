@@ -41,7 +41,7 @@ Rune already ships a built-in plugin named **Usage**. That one is only the **Vie
 | Cost / Tokens / Limits | Money, token volume, or the Go, Claude and GPT windows with pace |
 | Model / Day | Breakdown of the same range |
 
-**All** adds up OpenCode as the Console reports it (once connected), Claude and other providers used in OpenCode on this computer, and GPT also from Codex CLI's local session files when ChatGPT is connected. Usage in the Claude Code terminal is not included. Its cost keeps what OpenCode charged apart from the value at list price.
+**All** adds up OpenCode as the Console reports it (once connected), Claude and other providers used in OpenCode on this computer, GPT also from Codex CLI's local session files when ChatGPT is connected, and Claude also from Claude Code's session files (terminal, desktop and other apps) when Claude Agent is connected. Buttons above the report show all providers, one, or several. Its cost keeps what OpenCode charged apart from the value at list price.
 
 On **Console + Cost** the headline is what the Console charged. Token counts stay compact (`8.31B`, `386M`). Only Charged, list-price value and cache savings are dollars. The chart marks the day under the pointer. **Export CSV** writes the current report's buckets to the plugin data folder and reveals the file.
 

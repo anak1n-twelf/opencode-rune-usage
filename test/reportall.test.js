@@ -2,6 +2,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const codex = require("../codexusage");
 const rm = require("../reportmodel");
+const claudeCode = require("../claudeusage");
 
 const DAY = 86_400_000;
 const D1 = Date.parse("2026-12-20T00:00:00Z");
@@ -42,6 +43,23 @@ test("with the Console, this computer's OpenCode usage is left out", () => {
 test("without the Console, this computer counts whole", () => {
   const merged = rm.merge(starts, undefined, report([[usage("opencode", "a", 60)], []]), undefined);
   assert.equal(rm.totals(merged.whole, rm.valuation("all", pricing)).processed, 60);
+});
+
+test("Claude Code's rows count as Claude, at list price", () => {
+  const rows = claudeCode.parse("ok\r\n2026-12-20T10\tclaude-x\t2\t10\t80\t5\t20\nbroken\n");
+  assert.equal(rows.length, 1);
+  assert.equal(rm.processed(rows[0].usage.tokens), 115);
+  assert.equal(rm.providerKey(rows[0].usage.model.providerID), "claude");
+  assert.equal(claudeCode.parse("error"), undefined);
+});
+
+test("the provider filter narrows totals, days and models", () => {
+  const merged = rm.merge(starts, undefined, report([[usage("opencode", "a", 60)], [usage("anthropic", "o", 5)]]), undefined);
+  assert.deepEqual(rm.providersIn(merged), ["opencode", "claude"]);
+  const only = rm.only(merged, ["claude"]);
+  assert.equal(rm.totals(only.whole, rm.valuation("all", pricing)).processed, 5);
+  assert.deepEqual([only.whole.steps, only.whole.activeDays], [1, 1]);
+  assert.deepEqual(only.perDay.map((d) => d.models.length), [0, 1]);
 });
 
 test("Claude and GPT never fold into the rest", () => {

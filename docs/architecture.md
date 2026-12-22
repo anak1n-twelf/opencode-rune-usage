@@ -15,6 +15,7 @@ The `.luau` tree was removed on 2026-12-08; the JavaScript tree is the only one.
 | `planlimits.js` | What both plan limits share: the OpenCode connection, when to read, the window views |
 | `claude.js` | Claude plan limits: asks the installed Claude Code for `/usage` in Claude Agent's folder |
 | `gpt.js` | GPT plan limits: asks Codex CLI's `app-server` for `account/rateLimits/read` |
+| `claudeusage.js` | Claude tokens per hour and model from Claude Code's session files, without the sessions OpenCode ran |
 | `codexusage.js` | GPT tokens per hour and model from Codex CLI's local session files, for the report's All source |
 | `console.js` | Optional export from `https://opencode.ai/console/api/v2/usage/export` |
 | `sessionstats.js` | Per-session turns, steps and tokens per second |

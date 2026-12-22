@@ -6,7 +6,7 @@ Go usage+ (`id = "go-usage"`) adds three surfaces. The built-in **Usage** plugin
 
 **Settings → Usage** (`report.nav`). Command **Open usage report**.
 
-- Sources: **All** (OpenCode from the Console when connected, Claude and the rest from this computer, GPT also from Codex; UTC days; usage in the Claude Code terminal is not included), **This computer** (local session stats) and **Console** (workspace export, UTC days, up to 90 days).
+- Sources: **All** (OpenCode from the Console when connected, Claude and the rest from this computer, GPT also from Codex and Claude also from Claude Code; UTC days; buttons above the report show all providers, one or several), **This computer** (local session stats) and **Console** (workspace export, UTC days, up to 90 days).
 - Ranges: past 24 hours, 7, 30 and 90 days. Console hides the 24-hour range.
 - Measures: **Cost**, **Tokens**, **Limits**.
 - Cost on this computer is list price per model. Cost on Console is what was charged. Go usage inside its allowance, free models and your own subscriptions show as $0.

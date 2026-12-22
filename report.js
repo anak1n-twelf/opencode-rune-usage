@@ -9,6 +9,8 @@ const ui = require("@opencode/ui");
 const model = require("./model");
 const rm = require("./reportmodel");
 const Codex = require("./codexusage");
+const ClaudeCode = require("./claudeusage");
+const Claude = require("./claude");
 const chart = require("./chart");
 const consoleLib = require("./console");
 const Limits = require("./limits");
@@ -101,6 +103,7 @@ M.new = function create(ctx, deps) {
   const con = consoleLib.new(ctx);
   const changed = ctx.CreateSignal();
   const codex = Codex.new(ctx, () => changed.Fire());
+  const claudeCode = ClaudeCode.new(ctx, () => changed.Fire());
   const keyEditor = ctx.CreateEditor("");
   let disposed = false;
   ctx.Disposing.Connect(() => {
@@ -112,6 +115,7 @@ M.new = function create(ctx, deps) {
     source: undefined, // all | local | console; undefined: all when the Console is connected, else this computer
     merged: undefined, // the last "all" report and the parts it was made of
     view: "tokens", // tokens | cost | limits
+    picked: [], // the provider families shown; empty: all of them
     breakdown: "model",
     // This computer's report.
     localReport: undefined,
@@ -183,7 +187,18 @@ M.new = function create(ctx, deps) {
     return deps.gptLinked(directory()) ? codex.rows : undefined;
   }
 
-  // OpenCode from the Console, the other providers from this computer and GPT from Codex, as far as each has loaded.
+  // Claude Code's own files count only where OpenCode's Claude Agent is set up: its folder, else undefined.
+  function claudeFolder() {
+    const [, providers] = catalog();
+    return providers.some((p) => p.id === Claude.PROVIDER) ? Claude.folderOf({ data: providers }) : undefined;
+  }
+
+  function claudeRows() {
+    return claudeFolder() !== undefined ? claudeCode.rows : undefined;
+  }
+
+  // OpenCode from the Console, the other providers from this computer, GPT also from Codex and Claude also from Claude
+  // Code, as far as each has loaded.
   function mergedReport() {
     const charged = con.connected() ? state.consoleReports[exportRange() ?? ""] : undefined;
     const loaded = localReport(true);
@@ -197,13 +212,15 @@ M.new = function create(ctx, deps) {
     }
     const starts = (local ?? charged).starts;
     const rows = codexRows();
+    const claude = claudeRows();
     const last = state.merged;
-    if (last && last.charged === charged && last.local === local && last.rows === rows) {
+    if (last && last.charged === charged && last.local === local && last.rows === rows && last.claude === claude) {
       return last.report;
     }
-    const report = rm.merge(starts, charged, local, rows ? Codex.perDay(rows, starts) : undefined);
+    const days = [rows, claude].filter(Boolean).map((list) => Codex.perDay(list, starts));
+    const report = rm.merge(starts, charged, local, starts.map((_, i) => days.flatMap((d) => d[i])));
     report.range = state.range;
-    state.merged = { charged: charged, local: local, rows: rows, report: report };
+    state.merged = { charged: charged, local: local, rows: rows, claude: claude, report: report };
     return report;
   }
 
@@ -215,6 +232,34 @@ M.new = function create(ctx, deps) {
       return con.connected() ? state.consoleReports[exportRange() ?? ""] : undefined;
     }
     return localReport(false);
+  }
+
+  // Every provider the report or the limits can show; OpenCode first after the report's own.
+  function knownProviders(full, others) {
+    return [...new Set([...rm.providersIn(full), rm.OPENCODE, ...others.map((p) => p.id)])];
+  }
+
+  // The chosen providers among those; none of them means all.
+  function chosen(known) {
+    return state.picked.filter((key) => known.includes(key));
+  }
+
+  // The report the page and the CSV show: the loaded one, narrowed to the chosen providers.
+  function shownReport() {
+    const full = currentReport();
+    if (!full) {
+      return undefined;
+    }
+    // A chosen provider with no usage here shows an empty report, never everyone else's figures.
+    const keys = chosen(knownProviders(full, deps.providers(directory(), system.Now())));
+    if (keys.length === 0) {
+      return full;
+    }
+    const id = [...keys].sort().join(",");
+    if (!full.__only || full.__only.id !== id) {
+      full.__only = { id: id, report: rm.only(full, keys) };
+    }
+    return full.__only.report;
   }
 
   async function stats(from, to, tools) {
@@ -330,6 +375,10 @@ M.new = function create(ctx, deps) {
       if (deps.gptLinked(dir)) {
         codex.want(true);
       }
+      const folder = claudeFolder();
+      if (folder !== undefined) {
+        claudeCode.want(folder, true);
+      }
     }
     clear(bucketCache);
     state.localKey = "";
@@ -341,6 +390,12 @@ M.new = function create(ctx, deps) {
     const src = source();
     if (src === "all" && deps.gptLinked(directory())) {
       codex.want(false);
+    }
+    if (src === "all") {
+      const folder = claudeFolder();
+      if (folder !== undefined) {
+        claudeCode.want(folder, false);
+      }
     }
     if (src !== "console") {
       const utc = src === "all";
@@ -844,9 +899,10 @@ M.new = function create(ctx, deps) {
       return m ? m[1] + asciiUpper(m[2]) : text;
     }
     const format = metric === "cost" ? f.money : compactUpper;
-    const report = currentReport();
+    const full = currentReport();
+    const report = shownReport();
     const loading =
-      src === "console" ? state.consoleLoading : src === "local" ? state.localLoading : state.localLoading || state.consoleLoading || codex.loading;
+      src === "console" ? state.consoleLoading : src === "local" ? state.localLoading : state.localLoading || state.consoleLoading || codex.loading || claudeCode.loading;
 
     // Header controls.
     const rangeOptions = [];
@@ -928,16 +984,50 @@ M.new = function create(ctx, deps) {
 
     // Claude and GPT where they are set up: `{ id, name, title, windows, note }`.
     const others = deps.providers(dir, now);
+    // The provider filter: one press shows that provider, more presses add or remove, "All" clears.
+    const known = knownProviders(full, others);
+    const picked = chosen(known);
+    const shows = (key) => picked.length === 0 || picked.includes(key);
+    if (known.length > 1) {
+      const button = (key, label, on, press) =>
+        ui.button({
+          key: "gu-provider:" + key,
+          text: label,
+          size: "small",
+          variant: on ? "neutral" : "ghost-muted",
+          onPress: () => {
+            press();
+            state.hover = undefined;
+            changed.Fire();
+          },
+        });
+      body.push(
+        ui.row({ key: "gu-providers", gap: 4, wrap: true, align: "center" }, [
+          button("*", f.t("report.filter.all"), picked.length === 0, () => {
+            state.picked = [];
+          }),
+          ...known.map((key) =>
+            button(key, providerName(key), picked.includes(key), () => {
+              const next = picked.includes(key) ? picked.filter((k) => k !== key) : [...picked, key];
+              state.picked = next.length === known.length ? [] : next;
+            }),
+          ),
+        ]),
+      );
+    }
     if (state.view === "limits") {
-      if (others.length > 0) {
+      if (others.length > 0 && shows(rm.OPENCODE)) {
         body.push(ui.text(GO_NAME, H2));
       }
-      body.push(limitsView(entry, now));
-      for (const p of others) {
+      if (shows(rm.OPENCODE)) {
+        body.push(limitsView(entry, now));
+      }
+      for (const p of others.filter((p) => shows(p.id))) {
         body.push(providerLimits(p, now));
       }
     } else {
-      for (const node of [banner(entry, now, others.length > 0 ? GO_NAME : undefined), ...others.map((p) => bannerView(p.windows, now, p.name))]) {
+      const go = shows(rm.OPENCODE) ? banner(entry, now, others.length > 0 ? GO_NAME : undefined) : undefined;
+      for (const node of [go, ...others.filter((p) => shows(p.id)).map((p) => bannerView(p.windows, now, p.name))]) {
         if (node) {
           body.push(node);
         }
@@ -961,6 +1051,9 @@ M.new = function create(ctx, deps) {
       }
       if (src === "all" && codex.failed && deps.gptLinked(dir)) {
         body.push(ui.text(f.t("report.codex.failed"), WEAK, { wrap: true }));
+      }
+      if (src === "all" && claudeCode.failed && claudeFolder() !== undefined) {
+        body.push(ui.text(f.t("report.claudecode.failed"), WEAK, { wrap: true }));
       }
       if (src === "local" && state.localFailed) {
         // The message above is all there is.
@@ -990,7 +1083,7 @@ M.new = function create(ctx, deps) {
         }
 
         const sub =
-          src === "all"
+          src === "all" || (src === "local" && picked.length > 0)
             ? f.t("report.requests", { count: whole.steps }) +
               (metric === "cost" ? " · " + f.t("report.split", { charged: f.money(sum.value - sum.listed), listed: f.money(sum.listed) }) : "")
             : src === "console"
@@ -1506,7 +1599,7 @@ M.new = function create(ctx, deps) {
   // The loaded report as CSV: one row per bucket with its processed tokens, value and steps.
   function buildCsv() {
     const src = source();
-    const report = currentReport();
+    const report = shownReport();
     if (!report) {
       return undefined;
     }

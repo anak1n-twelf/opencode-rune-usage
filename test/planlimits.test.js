@@ -11,7 +11,7 @@ const HOUR = 3_600_000;
 const integrations = (id, method) => ({ data: [{ id, connections: [{ type: "credential", id: "c1", label: "x", method }] }] });
 
 test("no code reads a login or calls a vendor's private endpoint", () => {
-  for (const file of ["claude.js", "gpt.js", "planlimits.js", "codexusage.js"]) {
+  for (const file of ["claude.js", "gpt.js", "planlimits.js", "codexusage.js", "claudeusage.js"]) {
     const text = fs.readFileSync(path.join(__dirname, "..", file), "utf8");
     assert.doesNotMatch(text, /auth\.json|\.credentials|accessToken|access_token|Bearer|https?:\/\//, file);
   }
