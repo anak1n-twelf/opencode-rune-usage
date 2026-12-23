@@ -5,13 +5,13 @@
 - Session statistics, Go limits and the model list are read from the OpenCode server you are already connected to.
 - The report's **All** source reads Codex CLI's and Claude Code's session files on this computer and keeps only hours,
   model names and token counts. Prompts and replies are not kept, shown or sent.
-- Display preferences, the encrypted Console key and the last figures read (days, model names, token counts and cost;
-  no ids) live in the plugin stores on this computer. The unlocked key is held in memory only while the plugin runs.
+- Display preferences and the last figures read (days, model names, token counts and cost; no ids) live in the plugin
+  stores on this computer. The Console key lives in the system's credential store; the key read from it is held in memory only while the plugin runs.
 - Nothing in this repository is an API key, a session id, a prompt or a personal path.
 
 ## Leaves the machine only if you connect Console
 
-Connecting Console sends the usage-read key and the export request to `https://opencode.ai`. The key is encrypted with Windows DPAPI for the current user before it is stored. The plugin does not log it.
+Connecting Console sends the usage-read key and the export request to `https://opencode.ai`. The key is kept in the system's credential store (Windows Credential Manager, macOS Keychain or Linux Secret Service). A key that a version before 0.8.0 encrypted with Windows DPAPI is moved there the first time it is used. The plugin does not log it.
 
 **Open usage in Console** opens the workspace usage page with `System:OpenExternal`. That is the same browser link the report already shows.
 

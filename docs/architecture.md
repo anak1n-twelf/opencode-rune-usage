@@ -12,11 +12,14 @@ The `.luau` tree was removed on 2026-12-08; the JavaScript tree is the only one.
 | `reportmodel.js` | Buckets, list price, cache savings, provider series |
 | `chart.js` | Area chart as an SVG for `Images.FromSvg` |
 | `limits.js` | `GET /api/experimental/usage/limits` and the Go windows |
+| `pace.js` | When a reading may be asked for again: a pause after a good one, a growing one after failures |
 | `planlimits.js` | What both plan limits share: the OpenCode connection, when to read, the window views |
 | `claude.js` | Claude plan limits: asks the installed Claude Code for `/usage` in Claude Agent's folder |
 | `gpt.js` | GPT plan limits: asks Codex CLI's `app-server` for `account/rateLimits/read` |
 | `claudeusage.js` | Claude tokens per hour and model from Claude Code's session files, without the sessions OpenCode ran |
 | `codexusage.js` | GPT tokens per hour and model from Codex CLI's local session files, for the report's All source |
+| `filescan.js` | What both file readers share: one full read, then only the files written since, merged by hour |
+| `heatmap.js` | The side panel's activity graph: 52 weeks of days, their levels and month names |
 | `console.js` | Optional export from `https://opencode.ai/console/api/v2/usage/export` |
 | `sessionstats.js` | Per-session turns, steps and tokens per second |
 | `popoverlayout.js` | Width of the limits popover and when it draws one line per limit |
@@ -25,7 +28,8 @@ The `.luau` tree was removed on 2026-12-08; the JavaScript tree is the only one.
 | `locales/en.json`, `locales/es.json` | Every user-facing string |
 | `icons/usage.svg` | Bar icon for the Settings page and the side panel |
 
-Stores, declared in `plugin.toml`: `displayPreferences`, `sidebarPreferences`, `sidebarQuota`, `console-key`.
+Stores, declared in `plugin.toml`: `displayPreferences`, `sidebarPreferences`, `sidebarQuota`, `console-link`, `console-key` (keys saved before
+0.8.0) and the `cache-*` stores with the last figures read. The Console key itself is in the host's Secrets service.
 
 Psychoscript's `Date` has no local time zone, so the JavaScript tree takes the local UTC offset from
 `System.UtcOffset` to start day buckets at local midnight.

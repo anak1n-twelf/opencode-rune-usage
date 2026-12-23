@@ -26,7 +26,7 @@ Rune already ships a built-in plugin named **Usage**. That one is only the **Vie
 - **Native UI.** `ui.*` nodes and host services. No DOM, CSS, web view or second window.
 - **Local first.** Session stats and Go limits come from the OpenCode server on your machine.
 - **Claude and ChatGPT limits, the official way.** Shown only when you connect Claude Agent or ChatGPT in OpenCode. Your own Claude Code and Codex CLI report them; the plugin never opens a login file or sees a token.
-- **Console is opt-in.** A usage-read API key is checked once, then stored encrypted, and is sent only to `opencode.ai`.
+- **Console is opt-in.** A usage-read API key is checked once, then kept in the system's credential store, and is sent only to `opencode.ai`.
 
 ## Feature tour
 
@@ -75,7 +75,7 @@ The built-in **View usage** command still owns the modal with budgets, callouts 
 
 - **Official OpenCode (Rune).** Current builds (dev-1391 and later) run JavaScript plugins and load `init.js`. The
   manifest declares contract `1.22` and names no entry. The `.luau` tree was removed on 2026-12-08. Since 0.2.4, `plugin.toml`
-  declares the `network` and `process` capabilities that Rune 1.1.1 requires.
+  declares the `network` and `process` capabilities that Rune 1.1.1 requires, and since 0.8.0 `secrets` too.
 - A connected OpenCode server. Go windows need an OpenCode Go subscription. The Console chart needs an optional usage-read key.
 - Claude and ChatGPT limits (Windows only, optional): Claude Agent or ChatGPT connected in OpenCode, and a recent Claude Code or Codex CLI signed in on this computer. Codex should use the same ChatGPT account as OpenCode. API keys have no such limits.
 - No Node.js build for the plugin itself. `node scripts/check.mjs` only checks this repository.
@@ -108,7 +108,7 @@ On macOS the plugins directory is `~/Library/Application Support/rune-opencode/p
 
 - Local stats and Go limits are read from the OpenCode server on this machine (`/api/experimental/session/stats`, `/api/experimental/usage/limits`, session messages, the model list).
 - Claude and ChatGPT limits come from the Claude Code and Codex CLI installed on this computer, which use their own sign-ins. This is not an Anthropic or OpenAI product, and their terms apply to your accounts.
-- The Console key, if you connect one, is encrypted with Windows DPAPI for your user and sent only to `https://opencode.ai`. It is not in this repository and not written to logs.
+- The Console key, if you connect one, is kept in the system's credential store (Windows Credential Manager, macOS Keychain or Linux Secret Service) and sent only to `https://opencode.ai`. It is not in this repository and not written to logs.
 - No account ids, session titles or personal paths are committed here.
 
 See [docs/privacy.md](docs/privacy.md).
@@ -135,7 +135,7 @@ https://opencode.ai/console/api/v2/usage/export
 node scripts/check.mjs
 ```
 
-That checks the manifest, the entry point, `icons/usage.svg`, and that every `f.t("…")` key in the JavaScript sources exists in `locales/en.json` and `locales/es.json`. There are no automated UI tests. Point Rune at the folder with `--plugin-dir`, or use the profile junction, and look at the app.
+That checks the manifest, the entry point, `icons/usage.svg`, and that every `f.t("…")` key in the JavaScript sources exists in `locales/en.json` and `locales/es.json`. `node --test test/*.test.js` runs the plugin's tests against a stand-in host: report and panel redraws, session statistics, Console key storage, session-file scans and Codex's launch. The file-scan and Codex tests need Windows and PowerShell. Also point Rune at the folder with `--plugin-dir`, or use the profile junction, and look at the app.
 
 ## Documentation
 

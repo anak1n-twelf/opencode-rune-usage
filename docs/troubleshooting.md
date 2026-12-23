@@ -16,7 +16,7 @@ The workspace is not on an OpenCode Go subscription, or `/api/experimental/usage
 
 ## Console stays on "bring in your history"
 
-The export needs a Usage › Read key. It is checked once against `opencode.ai` and then stored encrypted. A rejected key is not kept. Disconnect from the report if you want it removed.
+The export needs a Usage › Read key. It is checked once against `opencode.ai` and then kept in the system's credential store. A rejected key is not kept. Disconnect from the report if you want it removed.
 
 ## Cost shows huge dollar amounts on token rows
 

@@ -16,12 +16,14 @@ const Claude = require("./claude");
 const GPT = require("./gpt");
 const SS = require("./sessionstats");
 const util = require("./util");
-const consoleLib = require("./console");
+const Pace = require("./pace");
+const Heat = require("./heatmap");
 const Report = require("./report");
 const CompactLatch = require("./compactlatch");
 const PopoverLayout = require("./popoverlayout");
 
 const CHIP_TEXT = Object.freeze({ size: 12, color: "text-muted", tabular: true, noWrap: true });
+const MONTH_ABBR = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const ROW_LABEL = Object.freeze({ size: 12, color: "text-weak" });
 const ROW_VALUE = Object.freeze({ size: 12, color: "text-strong", tabular: true, textAlign: "end" });
 
@@ -35,13 +37,6 @@ function vals(t) {
   }
   return isTable(t) ? Object.values(t) : [];
 }
-
-// "YYYY-MM-DD" of a UTC day (os.date("!%Y-%m-%d") in the Luau).
-function utcDate(ms) {
-  return new Date(Math.floor(ms / 1000) * 1000).toISOString().slice(0, 10);
-}
-
-const MONTH_ABBR = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 module.exports = plugin.defineWindow((ctx) => {
   const f = util.new(ctx);
@@ -71,22 +66,9 @@ module.exports = plugin.defineWindow((ctx) => {
   const claude = Claude.new(ctx);
   const gpt = GPT.new(ctx);
   const statsStore = SS.newStore(ctx);
-  // Contract numbers are not capabilities: the fork keeps `Layout.OpenSession` as its signal for
-  // fork-only fields (`PopoverSpec.surface` and `TitlebarItemView.variant`).
-  let forkHost = false;
-  try {
-    forkHost = typeof layout.OpenSession === "function";
-  } catch (err) {
-    forkHost = false;
-  }
-  // A plugin popover is bare unless `PopoverSpec.surface` asks for the host's card, and official Rune
-  // has no such field: its popovers draw no frame at all. There the plugin draws the app's card
-  // itself; the fork asks the host, so the glass and the elevation stay the app's.
+  // Rune's plugin popovers draw no frame: the plugin draws the app's card itself.
   // `width` fixes the card's width and lets it shrink to the room the host leaves, so a scroll inside can take over.
   function popoverCard(content, width) {
-    if (forkHost) {
-      return content;
-    }
     const card = { radius: 12, border: "border-weak", fill: "surface-1", shadow: "floating" };
     if (width !== undefined) {
       return ui.col({ ...card, w: width, shrink: true, minH: 0 }, [content]);
@@ -109,6 +91,10 @@ module.exports = plugin.defineWindow((ctx) => {
   ctx.Disposing.Connect(() => {
     disposed = true;
     compactLatch.dispose();
+    // The host keeps a plugin's images across a reload.
+    for (const id of Object.values(ringCache)) {
+      images.Release(id);
+    }
   });
   task.spawn(async () => {
     while (!disposed) {
@@ -180,11 +166,11 @@ module.exports = plugin.defineWindow((ctx) => {
   // -------------------------------------------------------------------------------------------------------------
   // Session statistics chip
 
-  // Returns [stats, turn] where turn is the newest settled assistant turn summary.
+  // Returns [stats, turn, rev] where turn is the newest settled assistant turn summary; `rev` changes with the figures.
   function statsFor(sessionId) {
     const s = sessions.Get(sessionId);
     if (!s) {
-      return [undefined, undefined];
+      return [undefined, undefined, 0];
     }
     return statsStore.get(s.serverId, sessionId, s.messagesVersion);
   }
@@ -202,11 +188,18 @@ module.exports = plugin.defineWindow((ctx) => {
     if (!sessionId) {
       return undefined;
     }
-    const [stats, turn] = statsFor(sessionId);
+    const [stats, turn, rev] = statsFor(sessionId);
     if (!stats || stats.steps === 0) {
       return undefined;
     }
     const compact = compactLatch.resolve("stats:" + sessionId, props.compact === true);
+    // The slot's root element takes the slot's own id, so the anchor (keyed) element sits inside a wrapper.
+    return ui.row({ align: "center" }, [
+      view.Memo("gu-stats-chip:" + sessionId, [rev, compact, report.look()].join(":"), () => statsChip(sessionId, stats, turn, compact)),
+    ]);
+  }
+
+  function statsChip(sessionId, stats, turn, compact) {
     const recent = turn ? turn.recentTps ?? turn.turnTps : undefined;
     const shown = recent !== undefined ? recent : SS.sessionTps(stats);
     const counts = countsText(stats);
@@ -233,29 +226,26 @@ module.exports = plugin.defineWindow((ctx) => {
           : ui.text(counts, CHIP_TEXT, { color: "text-muted" }),
       );
     }
-    // The slot's root element takes the slot's own id, so the anchor (keyed) element sits inside a wrapper.
-    return ui.row({ align: "center" }, [
-      ui.row(
-        {
-          key: key,
-          gap: 6,
-          px: 8,
-          h: 28,
-          radius: 6,
-          align: "center",
-          hover: "surface-hover",
-          press: "surface-press",
-          role: "button",
-          focusable: true,
-          label: label,
-          help: helpLines.join("\n"),
-          onPress: () => {
-            popover.Toggle({ id: "stats", anchorKey: key, triggerKey: key, side: "bottom", align: "end", data: { sessionId: sessionId } });
-          },
+    return ui.row(
+      {
+        key: key,
+        gap: 6,
+        px: 8,
+        h: 28,
+        radius: 6,
+        align: "center",
+        hover: "surface-hover",
+        press: "surface-press",
+        role: "button",
+        focusable: true,
+        label: label,
+        help: helpLines.join("\n"),
+        onPress: () => {
+          popover.Toggle({ id: "stats", anchorKey: key, triggerKey: key, side: "bottom", align: "end", data: { sessionId: sessionId } });
         },
-        children,
-      ),
-    ]);
+      },
+      children,
+    );
   }
 
   function metricCell(key, label, value) {
@@ -343,17 +333,17 @@ module.exports = plugin.defineWindow((ctx) => {
     return ui.col({ gap: 12 }, children);
   }
 
-  function renderStatsPopover(_view, props) {
+  function renderStatsPopover(view, props) {
     const sessionId = isTable(props.data) ? props.data.sessionId : undefined;
     if (typeof sessionId !== "string") {
       return undefined;
     }
-    const [stats, turn] = statsFor(sessionId);
+    const [stats, turn, rev] = statsFor(sessionId);
     const _ = statsStore.changed.Version();
     if (!stats) {
       return popoverCard(ui.col({ pad: 12 }, [ui.shimmer(f.t("stats.title"), ROW_LABEL)]));
     }
-    return popoverCard(ui.col({ pad: 14 }, [statsContent(stats, turn, true)]));
+    return popoverCard(ui.col({ pad: 14 }, [view.Memo("gu-stats:" + sessionId, rev + ":" + report.look(), () => statsContent(stats, turn, true))]));
   }
 
   // -------------------------------------------------------------------------------------------------------------
@@ -991,16 +981,8 @@ module.exports = plugin.defineWindow((ctx) => {
   } catch (err) {
     // Host without titlebar items: the pill still shows after the titlebar's next rebuild.
   }
-  const statsSpec = { id: "stats", title: f.t("stats.title"), width: 320, render: renderStatsPopover };
-  const quotaSpec = { id: "quota", title: f.t("section.limits"), width: PopoverLayout.WIDTH, render: renderQuotaPopover };
-  if (forkHost) {
-    // The app's popover card and material, as Desktop's Popover draws them. Fork-only: official
-    // Rune has no `surface` field, so there `popoverCard` draws the card instead (above).
-    statsSpec.surface = true;
-    quotaSpec.surface = true;
-  }
-  ctx.AddPopover(statsSpec);
-  ctx.AddPopover(quotaSpec);
+  ctx.AddPopover({ id: "stats", title: f.t("stats.title"), width: 320, render: renderStatsPopover });
+  ctx.AddPopover({ id: "quota", title: f.t("section.limits"), width: PopoverLayout.WIDTH, render: renderQuotaPopover });
 
   const reportEntries = [
     { id: "display", title: f.t("display.title"), keywords: "chip header used remaining monthly weekly bottom usado restante mensual semanal barra" },
@@ -1031,19 +1013,6 @@ module.exports = plugin.defineWindow((ctx) => {
     keywords: "opencode go usage limits quota refresh uso limites cuota actualizar",
     run: refreshQuota,
   });
-  if (forkHost) {
-    // Fork only: Rune draws this as a round icon at the foot of the left sidebar. The
-    // official app keeps the report in Settings and the command palette instead.
-    ctx.AddTitlebarItem({
-      id: "usage",
-      show: () => {
-        const item = { label: f.t("report.nav"), title: f.t("command.report"), icon: "usage" };
-        item.variant = "icon";
-        return item;
-      },
-      run: openReport,
-    });
-  }
   // Session row menu: open the usage panel for that session.
   try {
     ctx.AddMenuItem({
@@ -1089,18 +1058,9 @@ module.exports = plugin.defineWindow((ctx) => {
   // Your usage: the local stats for today, 7 or 30 days, as Desktop's UsagePanel shows them (panel.tsx Details).
 
   const server = ctx.GetService("Server");
-  // Its own Console client for the graph's cross-device days; the report has another for its export.
-  const con = consoleLib.new(ctx);
   const usageChanged = ctx.CreateSignal();
-  const USAGE_TTL = 60_000;
-  const usage = {
-    range: "week",
-    data: undefined,
-    at: 0,
-    loading: false,
-    failed: false,
-    gen: 0,
-  };
+  const DAY = 86_400_000;
+  const usage = { range: "week", data: undefined, rev: 0, failed: false, pace: Pace.new(() => system.Now(), 60_000) };
 
   // Returns [from, to].
   function usageBounds(range) {
@@ -1108,37 +1068,41 @@ module.exports = plugin.defineWindow((ctx) => {
     if (range === "today") {
       // The local day so far, as Desktop's rangeBounds (midnight in the user's zone).
       const offset = system.UtcOffset(now) * 1000;
-      return [now - ((((now + offset) % 86_400_000) + 86_400_000) % 86_400_000), now];
+      return [now - ((((now + offset) % DAY) + DAY) % DAY), now];
     }
-    return [now - (range === "month" ? 30 : 7) * 86_400_000, now];
+    return [now - (range === "month" ? 30 : 7) * DAY, now];
   }
 
-  function usageReload() {
+  // This computer's statistics, or undefined when they could not be read. Async.
+  async function localStats(from, to, more) {
+    try {
+      const res = await server.RequestAsync("GET", `/api/experimental/session/stats?from=${Math.floor(from)}&to=${Math.floor(to)}${more}`);
+      return res.ok && isTable(res.json) && isTable(res.json.data) ? res.json.data : undefined;
+    } catch (err) {
+      return undefined;
+    }
+  }
+
+  // Called from a render: starts a read when one is due, never awaits.
+  function usageWant() {
+    if (!usage.pace.due()) {
+      return;
+    }
+    const ticket = usage.pace.begin();
     const [from, to] = usageBounds(usage.range);
-    usage.gen += 1;
-    const gen = usage.gen;
-    usage.loading = true;
-    task.spawn(async () => {
-      const res = await server.RequestAsync("GET", `/api/experimental/session/stats?from=${Math.floor(from)}&to=${Math.floor(to)}&tools=detail`);
-      if (disposed || gen !== usage.gen) {
+    task.defer(async () => {
+      const data = await localStats(from, to, "&tools=detail");
+      // Another range picked meanwhile: this answer is not its.
+      if (disposed || !usage.pace.end(ticket, data !== undefined)) {
         return;
       }
-      usage.loading = false;
-      usage.at = system.Now();
-      if (res.ok && isTable(res.json) && isTable(res.json.data)) {
-        usage.data = res.json.data;
-        usage.failed = false;
-      } else {
-        usage.failed = true;
+      usage.failed = data === undefined;
+      if (data !== undefined) {
+        usage.data = data;
+        usage.rev += 1;
       }
       usageChanged.Fire();
     });
-  }
-
-  function usageWant() {
-    if ((usage.data === undefined || system.Now() - usage.at > USAGE_TTL) && !usage.loading) {
-      usageReload();
-    }
   }
 
   function usagePick(range) {
@@ -1147,117 +1111,59 @@ module.exports = plugin.defineWindow((ctx) => {
     }
     usage.range = range;
     usage.data = undefined;
-    usage.at = 0;
     usage.failed = false;
+    usage.pace.reset();
     usageChanged.Fire();
   }
 
   // The year behind the panel's contribution graph (panel.tsx): 52 full weeks back, Sunday first, in UTC.
   const i18n = ctx.GetService("I18n");
-  const year = { data: undefined, activity: undefined, at: 0, loading: false, gen: 0 };
-  const YEAR_TTL = 300_000;
+  const year = { data: undefined, pace: Pace.new(() => system.Now(), 300_000) };
 
-  function utcToday() {
-    const t = new Date(Math.floor(system.Now() / 1000) * 1000);
-    return model.daysFromCivil(t.getUTCFullYear(), t.getUTCMonth() + 1, t.getUTCDate());
-  }
-
-  // Returns [from, to].
-  function heatBounds() {
-    const now = system.Now();
-    const today = utcToday();
-    // 1970-01-01 was a Thursday: this lands on the Sunday of this week, then 51 weeks back.
-    const sunday = today - ((((today + 4) % 7) + 7) % 7);
-    return [(sunday - 51 * 7) * 86_400_000, now];
-  }
-
-  function dayKey(index) {
-    return utcDate(index * 86_400_000);
-  }
-
-  function dayMs(date) {
-    const m = /^(\d+)-(\d+)-(\d+)$/.exec(date);
-    if (!m) {
-      return 0;
+  function yearWant() {
+    if (!year.pace.due()) {
+      return;
     }
-    return model.daysFromCivil(Number(m[1]), Number(m[2]), Number(m[3])) * 86_400_000;
-  }
-
-  function monthLabel(date) {
-    // "Nov 3" or "3 nov": the alphabetic run is the month's name in the interface language.
-    const words = i18n.Date(dayMs(date) + 43_200_000, "monthDay");
-    const m = /[A-Za-z]+/.exec(String(words));
-    return m ? m[0] : MONTH_ABBR[new Date(Math.floor(dayMs(date) / 1000) * 1000).getUTCMonth()];
-  }
-
-  function yearReload() {
-    const [from, to] = heatBounds();
-    year.gen += 1;
-    const gen = year.gen;
-    year.loading = true;
-    task.spawn(async () => {
-      const res = await server.RequestAsync(
-        "GET",
-        `/api/experimental/session/stats?from=${Math.floor(from)}&to=${Math.floor(to)}&tools=none&timezone=UTC`,
-      );
-      if (disposed || gen !== year.gen) {
+    const ticket = year.pace.begin();
+    const now = system.Now();
+    task.defer(async () => {
+      const data = await localStats(Heat.firstDay(now) * DAY, now, "&tools=none&timezone=UTC");
+      if (disposed || !year.pace.end(ticket, data !== undefined)) {
         return;
       }
-      year.loading = false;
-      year.at = system.Now();
-      if (res.ok && isTable(res.json) && isTable(res.json.data)) {
-        year.data = res.json.data;
+      if (data !== undefined) {
+        year.data = data;
+        usageChanged.Fire();
       }
-      const activity = year.data && isTable(year.data.activity) ? vals(year.data.activity) : [];
-      // Console covers every device; merge its 90-day export by the larger count per UTC day, as
-      // panel.tsx's mergeActivityDays does.
-      if (con.connected()) {
-        const exported = await con.export("90d");
-        if (exported.ok && typeof exported.csv === "string") {
-          const merged = {};
-          for (const day of activity) {
-            if (typeof day.date === "string") {
-              merged[day.date] = day.steps ?? 0;
-            }
-          }
-          const remote = {};
-          for (const row of consoleLib.parse(exported.csv)) {
-            if (row.day !== "") {
-              remote[row.day] = (remote[row.day] ?? 0) + row.requests;
-            }
-          }
-          for (const [day, steps] of Object.entries(remote)) {
-            merged[day] = Math.max(merged[day] ?? 0, steps);
-          }
-          const list = [];
-          for (const [day, steps] of Object.entries(merged)) {
-            list.push({ date: day, steps: steps });
-          }
-          year.activity = list;
-        }
-      }
-      usageChanged.Fire();
     });
   }
 
-  function yearWant() {
-    if ((year.data === undefined || system.Now() - year.at > YEAR_TTL) && !year.loading) {
-      yearReload();
-    }
+  // "Nov 3" or "3 nov": the alphabetic run is the month's name in the interface language.
+  function monthLabel(ms) {
+    const m = /[A-Za-z]+/.exec(String(i18n.Date(ms + DAY / 2, "monthDay")));
+    return m ? m[0] : MONTH_ABBR[new Date(ms).getUTCMonth()];
   }
 
-  // Model names come from the server's model list, a cached read safe in a render (report.js's catalog).
-  function usageModelName(providerID, id) {
-    const dir = routedDir();
-    const q = dir ? "?location%5Bdirectory%5D=" + server.EncodeUri(dir) : "";
-    const models = server.Resource("/api/model" + q, 1);
-    const list = models.json && isTable(models.json.data) ? vals(models.json.data) : [];
-    for (const m of list) {
-      if (m.id === id && (m.providerID === providerID || providerID === "")) {
-        return m.name ?? id;
-      }
+  // The graph's weeks, worked out again only for new figures, another day or another language. `history` is the
+  // Console's, which covers every device, or undefined.
+  let heatMade = undefined;
+  function heatOf(history) {
+    const today = Math.floor(system.Now() / DAY);
+    const locale = i18n.Locale().id;
+    const last = heatMade;
+    if (last && last.data === year.data && last.history === history && last.today === today && last.locale === locale) {
+      return last;
     }
-    return id;
+    const activity = year.data && isTable(year.data.activity) ? vals(year.data.activity) : [];
+    heatMade = {
+      data: year.data,
+      history: history,
+      today: today,
+      locale: locale,
+      rev: (last ? last.rev : 0) + 1,
+      ...Heat.weeks(Heat.counts(activity, history ? history.rows : []), today, monthLabel),
+    };
+    return heatMade;
   }
 
   function usageTile(label, value, hint) {
@@ -1271,7 +1177,7 @@ module.exports = plugin.defineWindow((ctx) => {
     return ui.col({ gap: 2, grow: 1, shrink: true, minW: 0 }, kids);
   }
 
-  // The contribution graph: weeks of seven UTC days, the busiest day spread over four green levels.
+  // The contribution graph (heatmap.js): weeks of seven UTC days, the busiest day spread over four green levels.
   // HEAT[level] for level 0..4.
   const HEAT = [
     ["surface-3", 1.0],
@@ -1281,86 +1187,15 @@ module.exports = plugin.defineWindow((ctx) => {
     ["status-success", 1.0],
   ];
 
-  // The days to draw: the merged console list, or a stats document's activity.
-  function heatWeeks(activity) {
-    const counts = {};
-    for (const day of activity) {
-      if (typeof day.date === "string") {
-        counts[day.date] = day.steps ?? 0;
-      }
-    }
-    const [from] = heatBounds();
-    const fromDay = Math.floor(from / 86_400_000);
-    // Runs to the Saturday that closes this week, so the last column is as tall as the rest: days
-    // still to come draw as empty squares rather than a ragged edge.
-    let endDay = utcToday();
-    endDay += 6 - ((((endDay + 4) % 7) + 7) % 7);
-    const days = [];
-    let peak = 1;
-    for (let index = fromDay; index <= endDay; index++) {
-      const steps = counts[dayKey(index)] ?? 0;
-      peak = Math.max(peak, steps);
-      days.push({ date: dayKey(index), steps: steps });
-    }
-    const weeks = [];
-    let at = 0;
-    while (at < days.length) {
-      const cells = [];
-      for (let k = 1; k <= 7; k++) {
-        const day = days[at];
-        if (day) {
-          const level = day.steps === 0 ? 0 : Math.min(4, Math.max(1, Math.ceil((day.steps / peak) * 4)));
-          cells.push({ date: day.date, steps: day.steps, level: level });
-          at += 1;
-        } else {
-          cells.push({ outside: true });
-        }
-      }
-      weeks.push({ days: cells });
-    }
-    // A month's name on the first column that starts it, three columns clear of the last one.
-    // `index` is the 1-based column number, as in the Luau.
-    let lastMonth = "";
-    let lastLabel = -3;
-    for (const [i0, week] of weeks.entries()) {
-      const index = i0 + 1;
-      let firstDay = undefined;
-      for (const cell of week.days) {
-        if (!cell.outside && cell.date) {
-          firstDay = cell;
-          break;
-        }
-      }
-      if (firstDay) {
-        const name = monthLabel(firstDay.date);
-        const dayOfMonth = Number(firstDay.date.slice(8, 10)) || 0;
-        if (index === 1 || (dayOfMonth <= 7 && name !== lastMonth && index - lastLabel >= 3)) {
-          week.month = name;
-          lastMonth = name;
-          lastLabel = index;
-        }
-      }
-    }
-    return weeks;
-  }
-
   function usageHeatmap(view, width) {
     yearWant();
-    const activity = year.activity ?? (year.data && isTable(year.data.activity) ? vals(year.data.activity) : []);
-    const weeks = heatWeeks(activity);
-    if (weeks.length === 0) {
-      return undefined;
-    }
-    let total = 0;
-    let first = undefined;
-    for (const week of weeks) {
-      for (const cell of week.days) {
-        total += cell.steps ?? 0;
-        if (first === undefined && !cell.outside && (cell.steps ?? 0) > 0) {
-          first = cell.date;
-        }
-      }
-    }
+    const connected = report.connected();
+    const made = heatOf(report.consoleHistory());
+    return view.Memo("gu-heat", [made.rev, Math.round(width ?? 0), connected, report.look()].join(":"), () => heatmap(made, width, connected));
+  }
+
+  function heatmap(made, width, connected) {
+    const { weeks, total, first } = made;
     const cols = weeks.length;
     const panel = Math.max(width ?? 420, 300);
     const gap = panel >= 460 ? 2 : 1;
@@ -1388,7 +1223,7 @@ module.exports = plugin.defineWindow((ctx) => {
       const cells = [];
       for (const [d0, cell] of week.days.entries()) {
         const dayIndex = d0 + 1;
-        const entry = HEAT[cell.level ?? 0];
+        const entry = HEAT[cell.level];
         const fill = entry[0];
         const alpha = entry[1];
         cells.push(
@@ -1398,11 +1233,8 @@ module.exports = plugin.defineWindow((ctx) => {
             h: cellH,
             radius: 2,
             fill: fill,
-            opacity: cell.outside ? 0 : alpha,
-            help:
-              cell.outside || !cell.date
-                ? undefined
-                : f.t("activity.steps", { date: i18n.Date(dayMs(cell.date) + 43_200_000, "monthDay"), count: cell.steps ?? 0 }),
+            opacity: alpha,
+            help: f.t("activity.steps", { date: i18n.Date(cell.at + DAY / 2, "monthDay"), count: cell.steps }),
           }),
         );
       }
@@ -1423,10 +1255,9 @@ module.exports = plugin.defineWindow((ctx) => {
       legend.push(ui.box({ key: "l" + level, w: 9, h: 9, radius: 2, fill: entry[0], opacity: entry[1] }));
     }
     legend.push(ui.text(f.t("activity.more"), { size: 10, color: "text-weak" }));
-    const connected = con.connected();
     let sourceText = f.t(connected ? "activity.sourceBoth" : "activity.sourceLocal");
     if (first !== undefined) {
-      sourceText += " · " + f.t("activity.from", { date: i18n.Date(dayMs(first) + 43_200_000, "monthDayYear") });
+      sourceText += " · " + f.t("activity.from", { date: i18n.Date(first + DAY / 2, "monthDayYear") });
     }
     let sourceNode;
     if (connected) {
@@ -1441,9 +1272,7 @@ module.exports = plugin.defineWindow((ctx) => {
           px: 3,
           py: 1,
           hover: "surface-hover",
-          onPress: () => {
-            layout.OpenSettings("report");
-          },
+          onPress: openReport,
         },
         [ui.text(f.t("activity.connectConsole"), { size: 10, color: "text-weak" })],
       );
@@ -1526,7 +1355,7 @@ module.exports = plugin.defineWindow((ctx) => {
     ]);
   }
 
-  function usageModels(data) {
+  function usageModels(data, cat) {
     if (!isTable(data.models) || vals(data.models).length === 0) {
       return undefined;
     }
@@ -1567,7 +1396,7 @@ module.exports = plugin.defineWindow((ctx) => {
     const rows = [];
     for (const id of order) {
       const group = groups[id];
-      const name = group.name ?? usageModelName(group.providerID, id);
+      const name = group.name ?? cat.name(group.providerID, id) ?? id;
       rows.push(
         ui.col(
           {
@@ -1645,7 +1474,7 @@ module.exports = plugin.defineWindow((ctx) => {
   }
 
   function renderUsage(view, width) {
-    const _ = usageChanged.Version() + clock.Version();
+    const _ = usageChanged.Version() + report.changed.Version() + clock.Version();
     usageWant();
     const ranges = ["today", "week", "month"];
     const tabs = [];
@@ -1676,9 +1505,20 @@ module.exports = plugin.defineWindow((ctx) => {
     }
     // The year graph stands on its own: an empty range still shows it, as panel.tsx does.
     const heat = usageHeatmap(view, width);
-    if ((data.steps ?? 0) === 0 && (data.prompts ?? 0) === 0 && heat === undefined) {
-      return ui.col({ gap: 8 }, [head, ui.text(f.t("stats.empty"), { size: 12, color: "text-weak" })]);
-    }
+    const cat = report.catalog();
+    const version = [usage.rev, usage.range, cat.version, report.look()].join(":");
+    return ui.col({ w: "full", gap: 14 }, [
+      head,
+      view.Memo("gu-usage-totals", version, () => usageTotals(data, usage.range)),
+      heat,
+      view.Memo("gu-usage-parts", version, () => {
+        const parts = [usageTokens(data), usageModels(data, cat), usageTools(data)];
+        return ui.col({ w: "full", gap: 14 }, parts.filter((part) => part !== undefined));
+      }),
+    ]);
+  }
+
+  function usageTotals(data, range) {
     const t = data.tokens ?? {};
     const fresh = (t.input ?? 0) + (t.output ?? 0) + (t.reasoning ?? 0);
     const subagents = data.subagents ?? 0;
@@ -1696,27 +1536,14 @@ module.exports = plugin.defineWindow((ctx) => {
         ),
       ]),
     ]);
-    const children = [head, tiles];
-    if (usage.range !== "today") {
-      let note = f.t("stat.days", { count: data.activeDays ?? 0 });
-      if ((data.streak ?? 0) > 1) {
-        note += " · " + f.t("stat.streak", { count: data.streak });
-      }
-      children.push(ui.text(note, { size: 11, color: "text-weaker" }));
+    if (range === "today") {
+      return tiles;
     }
-    if (heat) {
-      children.push(heat);
+    let note = f.t("stat.days", { count: data.activeDays ?? 0 });
+    if ((data.streak ?? 0) > 1) {
+      note += " · " + f.t("stat.streak", { count: data.streak });
     }
-    children.push(usageTokens(data));
-    const models = usageModels(data);
-    if (models) {
-      children.push(models);
-    }
-    const tools = usageTools(data);
-    if (tools) {
-      children.push(tools);
-    }
-    return ui.col({ w: "full", gap: 14 }, children);
+    return ui.col({ w: "full", gap: 14 }, [tiles, ui.text(note, { size: 11, color: "text-weaker" })]);
   }
 
   // -------------------------------------------------------------------------------------------------------------
@@ -1792,13 +1619,16 @@ module.exports = plugin.defineWindow((ctx) => {
     if (props.sessionId) {
       // The statistics go in bare: the section's own heading is the card here, and a frame around them
       // only squeezed the rows until the values fell off the panel.
-      const [sessionStats, turn] = statsFor(props.sessionId);
+      const sessionId = props.sessionId;
+      const [sessionStats, turn, rev] = statsFor(sessionId);
       const _ = statsStore.changed.Version();
       children.push(ui.divider());
       children.push(
         panelSection(
           f.t("section.session"),
-          sessionStats ? statsContent(sessionStats, turn, false) : ui.shimmer(f.t("stats.title"), ROW_LABEL),
+          sessionStats
+            ? view.Memo("gu-session:" + sessionId, rev + ":" + report.look(), () => statsContent(sessionStats, turn, false))
+            : ui.shimmer(f.t("stats.title"), ROW_LABEL),
         ),
       );
     }

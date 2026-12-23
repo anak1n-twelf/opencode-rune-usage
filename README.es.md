@@ -32,7 +32,7 @@ La app ya incluye un plugin que se llama **Usage**. Ese solo abre el diálogo **
 - **Panel lateral** con **Open Go usage** (`Ctrl+Alt+U`): ventanas de Go con ritmo, estadísticas de la sesión, actividad, tokens, modelos y herramientas. El menú de una sesión abre el panel de uso de esa sesión, y el menú `+` del compositor ofrece **Informe de uso** y **Actualizar cuota**.
 - **Cuota lateral y píldora**: bloque de cuota en el pie oficial de la barra lateral y píldora compacta en el extremo de la barra de título, visible fuera de sesión.
 - **Exportar CSV** en las acciones del informe: escribe los tramos del informe actual en la carpeta de datos del plugin y muestra el archivo.
-- **Console opcional.** Una clave de lectura de uso se comprueba una vez, se guarda cifrada y solo se envía a `opencode.ai`.
+- **Console opcional.** Una clave de lectura de uso se comprueba una vez, se guarda en el almacén de credenciales del sistema y solo se envía a `opencode.ai`.
 
 ## Instalación
 
@@ -41,7 +41,7 @@ $dir = "$env:APPDATA\rune-opencode\plugins\go-usage"
 git clone https://github.com/anak1n-twelf/opencode-rune-usage.git "$dir"
 ```
 
-Hace falta OpenCode (Rune) oficial: las builds actuales (dev-1391 y posteriores) cargan `init.js`. El manifiesto declara el contrato `1.22`. El árbol `.luau` se retiró el 2026-12-08. Desde 0.4.0 usa el slot oficial `sidebar.footer`, la píldora de cuota en `titlebar.end`, los menús contextuales, `ui.progressBar`/`ui.chart` y la exportación CSV; desde 0.3.0 el chip de cabecera muestra la tarjeta del turno; desde 0.2.4, `plugin.toml` declara las capacidades `network` y `process` que exige Rune 1.1.1. Si esa carpeta ya es un junction de desarrollo, actualiza ese checkout con git. No clones una segunda copia encima.
+Hace falta OpenCode (Rune) oficial: las builds actuales (dev-1391 y posteriores) cargan `init.js`. El manifiesto declara el contrato `1.22`. El árbol `.luau` se retiró el 2026-12-08. Desde 0.4.0 usa el slot oficial `sidebar.footer`, la píldora de cuota en `titlebar.end`, los menús contextuales, `ui.progressBar`/`ui.chart` y la exportación CSV; desde 0.3.0 el chip de cabecera muestra la tarjeta del turno; desde 0.2.4, `plugin.toml` declara las capacidades `network` y `process` que exige Rune 1.1.1, y desde 0.8.0 también `secrets`. Si esa carpeta ya es un junction de desarrollo, actualiza ese checkout con git. No clones una segunda copia encima.
 
 ## Licencia
 

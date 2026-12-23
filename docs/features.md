@@ -49,4 +49,4 @@ and signed in with the same ChatGPT account. Read every ten minutes while shown.
 
 ## Console connection
 
-Optional. The report explains how to create a Usage › Read key. The key is checked against the Console, then stored encrypted with Windows DPAPI. Disconnect removes it.
+Optional. The report explains how to create a Usage › Read key. The key is checked against the Console, then kept in the system's credential store. Disconnect removes it.

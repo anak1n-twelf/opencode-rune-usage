@@ -4,6 +4,35 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 0.8.0 - 2026-12-22
+
+### Changed
+
+- The Console key now lives in the system's own credential store (Windows Credential Manager, macOS Keychain or Linux
+  Secret Service). A key saved by an earlier version is moved the first time it is used, and the old copy is removed only
+  once the new one has been read back. The plugin asks for the `secrets` capability for this. After going back to an
+  earlier version, connect the Console again.
+- Moving the pointer over the chart, and the side panel during an active session, no longer rebuild what did not change.
+- Codex's and Claude Code's session files are read whole once and every few hours or on Refresh; in between, only the
+  files written since the last read.
+- The side panel's activity graph and the report share one Console download, and a key connected or removed in another window clears what was read for the old one.
+
+### Fixed
+
+- Side panel: picking another range while one loads no longer shows the first one's figures under the new name, and
+  figures that fail to load are asked for again after a growing pause instead of nonstop.
+- Session statistics: long sessions, undone messages, a failed first read and more than 50 opened sessions now count
+  right. A session that is still moving is read at most every 1.5 seconds.
+- The report says when some days or hours could not be read, and asks for them again, instead of drawing them as zero.
+- The cost chart no longer stays at zero when the price list arrives after the report.
+- Changing the range of a fresh Console report no longer leaves the page dimmed with Refresh disabled.
+- After disconnecting the Console, its days leave the activity graph.
+
+### Security
+
+- Codex is started by its full path, from your user folder, so a program of the same name in the app's folder is not run.
+- A Claude Code folder on a network path, which a project's own settings could name, is not opened.
+
 ## 0.7.0 - 2026-12-22
 
 ### Changed
