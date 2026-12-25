@@ -4,6 +4,17 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 0.8.1 - 2026-12-25
+
+### Changed
+
+- The session header's quota chip also shows the Go quota with OpenCode API models, free ones included.
+
+### Fixed
+
+- The speed card shows again when the speed chip is pressed: since 0.8.0 it opened without being drawn, because the chip
+  had lost the key the card is anchored to.
+
 ## 0.8.0 - 2026-12-22
 
 ### Changed

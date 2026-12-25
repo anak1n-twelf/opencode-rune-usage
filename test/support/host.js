@@ -201,7 +201,9 @@ exports.newHost = function newHost(options) {
     const view = {
       Memo: (key, version, build) => {
         if (!cache[key] || cache[key].version !== version) {
-          cache[key] = { version: version, node: build() };
+          const node = build();
+          // The host gives a memo's root the memo's own key, over the one the plugin set.
+          cache[key] = { version: version, node: node && node.type ? { type: node.type, args: [...node.args, { key: "js:go-usage:" + key }] } : node };
         }
         return cache[key].node;
       },
