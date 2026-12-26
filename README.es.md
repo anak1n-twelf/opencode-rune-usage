@@ -36,12 +36,71 @@ La app ya incluye un plugin que se llama **Usage**. Ese solo abre el diálogo **
 
 ## Instalación
 
+```sh
+opencode plugin add github:anak1n-twelf/opencode-rune-usage#main
+```
+
+Con `#main`, OpenCode Desktop busca un commit más nuevo al arrancar y cada 24 horas, lo instala y recarga el plugin. En el primer arranque, confirma **Go usage+** cuando OpenCode Desktop pida sus capacidades y, si hace falta, recárgalo en **Settings → Extensions → Plugins** o reinicia Rune. Para quitar el paquete:
+
+```sh
+opencode plugin remove github:anak1n-twelf/opencode-rune-usage#main
+```
+
+**Quita antes una copia manual.** Una copia instalada desde el zip o clonada con git en `%APPDATA%\rune-opencode\plugins\go-usage` (o en la carpeta manual de Linux o macOS) debe eliminarse antes de instalar el paquete. OpenCode rechaza un segundo plugin con el mismo ID: el paquete aparece como `failed` con un ID de plugin duplicado y su parte GUI no carga.
+
+### Requisitos
+
+Hace falta OpenCode (Rune) oficial: las builds actuales (dev-1391 y posteriores) cargan `init.js`. El manifiesto declara el contrato `1.22`. El árbol `.luau` se retiró el 2026-12-08. Desde 0.4.0 usa el slot oficial `sidebar.footer`, la píldora de cuota en `titlebar.end`, los menús contextuales, `ui.progressBar`/`ui.chart` y la exportación CSV; desde 0.3.0 el chip de cabecera muestra la tarjeta del turno; desde 0.2.4, `plugin.toml` declara las capacidades `network` y `process` que exige Rune 1.1.1, y desde 0.8.0 también `secrets`.
+
+### Instalación manual (zip)
+
+Descarga `go-usage-*.zip` de la [última versión](https://github.com/anak1n-twelf/opencode-rune-usage/releases/latest) y extráelo en `%APPDATA%\rune-opencode\plugins` en Windows (`~/.local/share/rune-opencode/plugins` en Linux, `~/Library/Application Support/rune-opencode/plugins` en macOS). El zip contiene la carpeta `go-usage`, así que queda `.../plugins/go-usage/plugin.toml`. Reinicia Rune y activa **Go usage+** si lo pide.
+
+### Instalación manual (clon con git)
+
+Windows (PowerShell):
+
 ```powershell
 $dir = "$env:APPDATA\rune-opencode\plugins\go-usage"
 git clone https://github.com/anak1n-twelf/opencode-rune-usage.git "$dir"
 ```
 
-Hace falta OpenCode (Rune) oficial: las builds actuales (dev-1391 y posteriores) cargan `init.js`. El manifiesto declara el contrato `1.22`. El árbol `.luau` se retiró el 2026-12-08. Desde 0.4.0 usa el slot oficial `sidebar.footer`, la píldora de cuota en `titlebar.end`, los menús contextuales, `ui.progressBar`/`ui.chart` y la exportación CSV; desde 0.3.0 el chip de cabecera muestra la tarjeta del turno; desde 0.2.4, `plugin.toml` declara las capacidades `network` y `process` que exige Rune 1.1.1, y desde 0.8.0 también `secrets`. Si esa carpeta ya es un junction de desarrollo, actualiza ese checkout con git. No clones una segunda copia encima.
+Linux y macOS:
+
+```bash
+git clone https://github.com/anak1n-twelf/opencode-rune-usage.git \
+  "$HOME/.local/share/rune-opencode/plugins/go-usage"
+```
+
+En macOS la carpeta de plugins es `~/Library/Application Support/rune-opencode/plugins/go-usage`. Si esa carpeta ya es un junction de un checkout de desarrollo, actualiza ese checkout con git. No clones una segunda copia encima. Una copia del zip, un clon y el paquete comparten el ID `go-usage`: deja solo uno.
+
+### Instalar con un agente
+
+Copia este prompt en OpenCode (o en cualquier agente con acceso a shell).
+
+```text
+Instala el plugin Go usage+ para OpenCode Rune en esta máquina.
+
+Origen: https://github.com/anak1n-twelf/opencode-rune-usage (rama main)
+
+1. Busca una copia manual antigua en %APPDATA%\rune-opencode\plugins\go-usage (o en la carpeta de plugins de Rune
+   de esta máquina). Si es un junction o punto de reanálisis, para y dímelo: es un checkout de desarrollo. Si es una
+   carpeta normal del zip o de un clon de git, para y pregúntame antes de borrarla; el paquete falla con un ID de
+   plugin duplicado mientras exista.
+2. Ejecuta: opencode plugin add github:anak1n-twelf/opencode-rune-usage#main
+   Si opencode no está en PATH, usa la CLI de opencode que viene con OpenCode Rune.
+3. No edites otros plugins, ~/.config/opencode ni otras entradas de opencode.json. No arranques, reinicies ni
+   reconfigures Rune. Dime la versión instalada y dime que confirme Go usage+ cuando OpenCode Desktop pida sus
+   capacidades y que lo recargue en Settings > Extensions > Plugins si hace falta.
+
+Si algo falla, para y muéstrame el error.
+```
+
+### Comprobar
+
+1. Reabre Rune y activa **Go usage+** si lo pide.
+2. Abre un chat. La cabecera muestra un chip de velocidad y un chip **Go …%** cuando la sesión tiene uso y hay una suscripción Go conectada.
+3. Abre **Settings → Usage** y cambia **Cost**, **Tokens** y **Limits**.
 
 ## Licencia
 

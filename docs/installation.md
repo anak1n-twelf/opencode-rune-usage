@@ -1,6 +1,6 @@
 # Installation
 
-The plugin is a folder of JavaScript modules. Rune loads it from the user plugin directory. There is no build step.
+The plugin is a folder of JavaScript modules. Rune loads it from the user plugin directory, or from OpenCode's plugin cache folder when it was installed with `opencode plugin add`. There is no build step.
 
 ## Requirements
 
@@ -17,9 +17,23 @@ The plugin is a folder of JavaScript modules. Rune loads it from the user plugin
 | Linux | `~/.local/share/rune-opencode/plugins/go-usage/` |
 | macOS | `~/Library/Application Support/rune-opencode/plugins/go-usage/` |
 
-The folder name should match the id `go-usage`.
+The folder name should match the id `go-usage`. These paths are for manual installs only. A package installed with `opencode plugin add` lives in OpenCode's plugin cache folder, which changes on every update; do not copy it there by hand.
 
 ## Install
+
+```sh
+opencode plugin add github:anak1n-twelf/opencode-rune-usage#main
+```
+
+With `#main`, OpenCode Desktop checks for a newer commit at startup and every 24 hours, installs it and reloads the plugin. On first start, confirm **Go usage+** when OpenCode Desktop asks for its capabilities, and reload it in **Settings → Extensions → Plugins** or restart Rune if needed.
+
+**Remove a manual copy first.** A copy installed from the zip or cloned with git in the manual folder above must be removed before installing the package. OpenCode rejects a second plugin with the same ID: the package shows `failed` with a duplicate plugin ID and its GUI part does not load.
+
+### Manual install (zip)
+
+Download `go-usage-*.zip` from the [latest release](https://github.com/anak1n-twelf/opencode-rune-usage/releases/latest) and extract it into `%APPDATA%\rune-opencode\plugins` (or the folder for your OS above). The zip contains the `go-usage` folder, so you end up with `.../plugins/go-usage/plugin.toml`. Restart Rune and enable **Go usage+** if it asks.
+
+### Manual install (git clone)
 
 ```powershell
 $dir = "$env:APPDATA\rune-opencode\plugins\go-usage"
@@ -31,8 +45,14 @@ git clone https://github.com/anak1n-twelf/opencode-rune-usage.git \
   "$HOME/.local/share/rune-opencode/plugins/go-usage"
 ```
 
-If the Windows folder is already a junction, update that checkout instead of cloning over it. Rune loads each plugin once. Two copies of the same id will fight.
+If the Windows folder is already a junction, update that checkout instead of cloning over it. A zip copy, a clone and the package share the ID `go-usage`: keep only one of them.
 
 ## Update and remove
 
-`git pull` inside the clone. To remove it, delete the folder and disable **Go usage+** under **Settings → Extensions → Plugins**. The built-in **Usage** plugin can stay.
+With `#main`, the package is updated automatically at startup and every 24 hours. Without `#main`, run `opencode plugin update`. Remove the package with:
+
+```sh
+opencode plugin remove github:anak1n-twelf/opencode-rune-usage#main
+```
+
+A manual copy is updated with `git pull` inside the clone, or by extracting the newer zip. To remove a manual copy, delete the folder and disable **Go usage+** under **Settings → Extensions → Plugins**. Remove any manual copy before switching to the package. The built-in **Usage** plugin can stay.

@@ -1,0 +1,23 @@
+{
+  "name": "opencode-rune-usage",
+  "version": "0.8.1",
+  "description": "Session speed, OpenCode Go, Claude and ChatGPT quota chips, and a usage report with charts inside OpenCode Rune.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/anak1n-twelf/opencode-rune-usage.git"
+  },
+  "exports": {
+    "./gui-experimental": "./plugin.toml"
+  },
+  "files": [
+    "plugin.toml",
+    "*.js",
+    "locales/en.json",
+    "locales/es.json",
+    "icons/usage.svg",
+    "icons/gauge.svg",
+    "LICENSE",
+    "THIRD_PARTY_NOTICES.md"
+  ]
+}

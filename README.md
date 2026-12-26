@@ -71,6 +71,18 @@ The built-in **View usage** command still owns the modal with budgets, callouts 
 
 ## Installation
 
+```sh
+opencode plugin add github:anak1n-twelf/opencode-rune-usage#main
+```
+
+With `#main`, OpenCode Desktop checks for a newer commit at startup and every 24 hours, installs it and reloads the plugin. On first start, confirm **Go usage+** when OpenCode Desktop asks for its capabilities, then reload it in **Settings → Extensions → Plugins** or restart Rune if needed. Remove the package with:
+
+```sh
+opencode plugin remove github:anak1n-twelf/opencode-rune-usage#main
+```
+
+**Remove a manual copy first.** A copy installed from the zip or cloned with git in `%APPDATA%\rune-opencode\plugins\go-usage` (or the manual folder under Linux or macOS) must be removed before installing the package. OpenCode rejects a second plugin with the same ID: the package shows `failed` with a duplicate plugin ID and its GUI part does not load.
+
 ### Requirements
 
 - **Official OpenCode (Rune).** Current builds (dev-1391 and later) run JavaScript plugins and load `init.js`. The
@@ -80,23 +92,49 @@ The built-in **View usage** command still owns the modal with budgets, callouts 
 - Claude and ChatGPT limits (Windows only, optional): Claude Agent or ChatGPT connected in OpenCode, and a recent Claude Code or Codex CLI signed in on this computer. Codex should use the same ChatGPT account as OpenCode. API keys have no such limits.
 - No Node.js build for the plugin itself. `node scripts/check.mjs` only checks this repository.
 
-### Windows (PowerShell)
+### Manual install (zip)
+
+Download `go-usage-*.zip` from the [latest release](https://github.com/anak1n-twelf/opencode-rune-usage/releases/latest) and extract it into `%APPDATA%\rune-opencode\plugins` on Windows (`~/.local/share/rune-opencode/plugins` on Linux, `~/Library/Application Support/rune-opencode/plugins` on macOS). The zip contains the `go-usage` folder, so you end up with `.../plugins/go-usage/plugin.toml`. Restart Rune and enable **Go usage+** if it asks.
+
+### Manual install (git clone)
+
+Windows (PowerShell):
 
 ```powershell
 $dir = "$env:APPDATA\rune-opencode\plugins\go-usage"
 git clone https://github.com/anak1n-twelf/opencode-rune-usage.git "$dir"
 ```
 
-If that folder is already a junction to a development checkout, update the checkout with git. Do not clone a second copy on top of it.
-
-### Linux and macOS
+Linux and macOS:
 
 ```bash
 git clone https://github.com/anak1n-twelf/opencode-rune-usage.git \
   "$HOME/.local/share/rune-opencode/plugins/go-usage"
 ```
 
-On macOS the plugins directory is `~/Library/Application Support/rune-opencode/plugins/go-usage`.
+On macOS the plugins directory is `~/Library/Application Support/rune-opencode/plugins/go-usage`. If that folder is already a junction to a development checkout, update the checkout with git. Do not clone a second copy on top of it. A zip copy, a clone and the package share the ID `go-usage`: keep only one of them.
+
+### Install with an agent
+
+Copy this prompt into OpenCode (or any agent with shell access).
+
+```text
+Install the Go usage+ plugin for OpenCode Rune on this machine.
+
+Source: https://github.com/anak1n-twelf/opencode-rune-usage (branch main)
+
+1. Check for an old manual copy at %APPDATA%\rune-opencode\plugins\go-usage (or the Rune plugins folder on this
+   machine). If it is a junction or reparse point, stop and tell me: it is a development checkout. If it is a normal
+   folder from the zip or a git clone, stop and ask me before removing it; the package fails with a duplicate plugin
+   ID while it exists.
+2. Run: opencode plugin add github:anak1n-twelf/opencode-rune-usage#main
+   If opencode is not on PATH, use the opencode CLI shipped with OpenCode Rune.
+3. Do not edit other plugins, ~/.config/opencode or other entries in opencode.json. Do not start, restart or
+   reconfigure Rune. Report the installed version and tell me to confirm Go usage+ when OpenCode Desktop asks for its
+   capabilities, and to reload it in Settings > Extensions > Plugins if needed.
+
+If anything fails, stop and show me the error.
+```
 
 ### Verify
 
