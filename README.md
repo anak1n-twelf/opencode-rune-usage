@@ -81,7 +81,7 @@ With `#main`, OpenCode Desktop checks for a newer commit at startup and every 24
 opencode plugin remove github:anak1n-twelf/opencode-rune-usage#main
 ```
 
-**Remove a manual copy first.** If a copy from the zip or a git clone is in `%APPDATA%\rune-opencode\plugins\go-usage` (or the manual folder under Linux or macOS), remove it before installing the package. In an isolated test with both present, the app showed one **Go usage+ 0.8.1** entry, **On**, with the local `go-usage` folder as its source; no duplicate-plugin error appeared. Removing the local copy leaves the package as the one that loads and updates.
+**Remove a manual copy first.** If a copy from the zip or a git clone is in `%APPDATA%\rune-opencode\plugins\go-usage` (or the manual folder under Linux or macOS), remove it before installing the package. If both are present, OpenCode loads the local copy without any error, and the package and its updates are not used until that copy is removed.
 
 ### Requirements
 
@@ -125,8 +125,8 @@ Source: https://github.com/anak1n-twelf/opencode-rune-usage (branch main)
 
 1. Check for an old manual copy at %APPDATA%\rune-opencode\plugins\go-usage (or the Rune plugins folder on this
    machine). If it is a junction or reparse point, stop and tell me: it is a development checkout. If it is a normal
-   folder from the zip or a git clone, stop and ask me before removing it; the package fails with a duplicate plugin
-   ID while it exists.
+   folder from the zip or a git clone, stop and ask me before removing it; while both exist,
+   OpenCode loads that folder instead of the package.
 2. Run: opencode plugin add github:anak1n-twelf/opencode-rune-usage#main
    If opencode is not on PATH, use the opencode CLI shipped with OpenCode Rune.
 3. Do not edit other plugins, ~/.config/opencode or other entries in opencode.json. Do not start, restart or
