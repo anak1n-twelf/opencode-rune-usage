@@ -22,7 +22,7 @@ jobs:
       - name: Verify and test
         run: |
           node dev/verify.mjs
-          node --test test/
+          node --test test/*.test.js
 
       - name: Build the zip and the notes
         run: |
