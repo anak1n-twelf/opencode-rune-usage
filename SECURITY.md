@@ -4,11 +4,11 @@
 
 | Version | Supported |
 | --- | --- |
-| 0.1.x | Yes |
-| < 0.1 | No |
+| 0.8.x | Yes |
+| < 0.8 | No |
 
-The plugin targets OpenCode (Rune) with a plugin contract of 1.13 or newer. Security fixes are
-released as patch versions. Rune API changes that are not security issues are tracked as
+The plugin targets OpenCode Desktop with a plugin contract of 1.22 or newer. Security fixes are
+released as patch versions. Host API changes that are not security issues are tracked as
 compatibility work.
 
 ## Reporting a vulnerability
@@ -21,7 +21,7 @@ Use GitHub's private vulnerability reporting:
 2. Choose **Report a vulnerability**.
 3. Include:
    - affected version or commit;
-   - Rune version and OS;
+   - OpenCode Desktop version and OS;
    - a description of the impact;
    - reproduction steps or a minimal proof of concept;
    - any suggested fix.
@@ -39,7 +39,7 @@ not include exploit details, keys or personal data.
 
 ## Out of scope
 
-- OpenCode (Rune), its local server or `opencode.ai` — report those to the OpenCode project.
+- OpenCode Desktop, its local server or `opencode.ai` — report those to the OpenCode project.
 - A malicious local process that can already read your user profile or attach a debugger.
 - False limit data supplied by a compromised local OpenCode server.
 - Rate limits, quotas or billing decisions made by OpenCode.

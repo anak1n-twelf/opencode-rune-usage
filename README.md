@@ -2,13 +2,13 @@
 
 # Go usage+
 
-**Session speed, your OpenCode Go, Claude and ChatGPT limits, and a usage report with charts inside OpenCode (Rune).**
+**Session speed, your OpenCode Go, Claude and ChatGPT limits, and a usage report with charts inside OpenCode Desktop.**
 
-*A native Rune plugin (JavaScript). Not the small built-in Usage dialog.*
+*A native OpenCode Desktop plugin (JavaScript). Not the small built-in Usage dialog.*
 
 [![CI](https://github.com/anak1n-twelf/opencode-rune-usage/actions/workflows/ci.yml/badge.svg)](https://github.com/anak1n-twelf/opencode-rune-usage/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![OpenCode Rune](https://img.shields.io/badge/OpenCode%20Rune-contract%201.22-6f42c1)](https://github.com/anomalyco/opencode-rune)
+[![OpenCode Desktop](https://img.shields.io/badge/OpenCode%20Desktop-contract%201.22-6f42c1)](https://opencode.ai)
 [![JavaScript](https://img.shields.io/badge/language-JavaScript-4b36b1)](#development)
 
 [Features](#feature-tour) · [Install](#installation) · [Documentation](#documentation) · [Privacy](#privacy) · [Español](README.es.md)
@@ -19,9 +19,9 @@
   <img src="docs/images/usage-report.png" alt="Usage report: Console charged cost over 30 days" width="720">
 </p>
 
-Go usage+ is the usage plugin for [OpenCode (Rune)](https://github.com/anomalyco/opencode-rune). It puts session speed and the Go allowance in the session header, and it opens a Settings page that charts tokens, list-price value and what the Console actually charged.
+Go usage+ is the usage plugin for OpenCode Desktop. It puts session speed and the Go allowance in the session header, and it opens a Settings page that charts tokens, list-price value and what the Console actually charged.
 
-Rune already ships a built-in plugin named **Usage**. That one is only the **View usage** dialog: three Go windows and Console budgets. This repository is the other plugin, **Go usage+** (`id = "go-usage"`). Leave the built-in on if you want that dialog. This plugin does not replace it.
+OpenCode Desktop already ships a built-in plugin named **Usage**. That one is only the **View usage** dialog: three Go windows and Console budgets. This repository is the other plugin, **Go usage+** (`id = "go-usage"`). Leave the built-in on if you want that dialog. This plugin does not replace it.
 
 - **Native UI.** `ui.*` nodes and host services. No DOM, CSS, web view or second window.
 - **Local first.** Session stats and Go limits come from the OpenCode server on your machine.
@@ -73,12 +73,20 @@ The built-in **View usage** command still owns the modal with budgets, callouts 
 
 ### Requirements
 
-- **Official OpenCode (Rune).** Current builds (dev-1391 and later) run JavaScript plugins and load `init.js`. The
+- **Official OpenCode Desktop.** Current builds run JavaScript plugins and load `init.js`. The
   manifest declares contract `1.22` and names no entry. The `.luau` tree was removed on 2026-12-08. Since 0.2.4, `plugin.toml`
-  declares the `network` and `process` capabilities that Rune 1.1.1 requires, and since 0.8.0 `secrets` too.
+  declares the `network` and `process` capabilities that the host requires, and since 0.8.0 `secrets` too.
 - A connected OpenCode server. Go windows need an OpenCode Go subscription. The Console chart needs an optional usage-read key.
 - Claude and ChatGPT limits (Windows only, optional): Claude Agent or ChatGPT connected in OpenCode, and a recent Claude Code or Codex CLI signed in on this computer. Codex should use the same ChatGPT account as OpenCode. API keys have no such limits.
 - No Node.js build for the plugin itself. `node scripts/check.mjs` only checks this repository.
+
+### Quickstart
+
+```bash
+opencode plugin add github:anak1n-twelf/opencode-rune-usage#main
+```
+
+The package's `package.json` exports `./gui-experimental` at `plugin.toml`. Run the same command to update. The manual copy below is an alternative.
 
 ### Windows (PowerShell)
 
@@ -100,7 +108,7 @@ On macOS the plugins directory is `~/Library/Application Support/rune-opencode/p
 
 ### Verify
 
-1. Reopen Rune and enable **Go usage+** if it asks.
+1. Reopen OpenCode Desktop and enable **Go usage+** if it asks.
 2. Open a chat. The header shows a speed chip and a **Go …%** chip when a session has usage and a Go subscription is connected.
 3. Open **Settings → Usage** and switch **Cost**, **Tokens** and **Limits**.
 
@@ -132,10 +140,12 @@ https://opencode.ai/console/api/v2/usage/export
 ## Development
 
 ```bash
+node dev/verify.mjs
 node scripts/check.mjs
+pnpm test
 ```
 
-That checks the manifest, the entry point, `icons/usage.svg`, and that every `f.t("…")` key in the JavaScript sources exists in `locales/en.json` and `locales/es.json`. `node --test test/*.test.js` runs the plugin's tests against a stand-in host: report and panel redraws, session statistics, Console key storage, session-file scans and Codex's launch. The file-scan and Codex tests need Windows and PowerShell. Also point Rune at the folder with `--plugin-dir`, or use the profile junction, and look at the app.
+`dev/verify.mjs` checks the package export, manifest version and contract, syntax and locale key parity. `scripts/check.mjs` checks the manifest, the entry point, `icons/usage.svg`, and that every `f.t("…")` key in the JavaScript sources exists in `locales/en.json` and `locales/es.json`. `node --test test/*.test.js` runs the plugin's tests against a stand-in host: report and panel redraws, session statistics, Console key storage, session-file scans and Codex's launch. The file-scan and Codex tests need Windows and PowerShell. Also point OpenCode Desktop at the folder with `--plugin-dir`, or use the profile junction, and look at the app.
 
 ## Documentation
 

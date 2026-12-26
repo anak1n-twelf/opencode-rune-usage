@@ -190,6 +190,97 @@ M.new = function create(ctx, deps) {
     hover: undefined,
   };
   const bucketCache = {};
+  // Closed daily buckets never change, so when the host exposes the data-file API (1.22) they are kept
+  // on disk across reloads; older hosts keep the in-memory cache only.
+  const BUCKET_CACHE_FILE = "usage-buckets.json";
+  let bucketCacheLoading = undefined;
+  let bucketCacheLoaded = false;
+  let bucketCacheDirty = false;
+  let bucketSaveRunning = false;
+  let bucketSavePending = false;
+
+  function canPersistBuckets() {
+    return typeof app.ReadDataFileAsync === "function" && typeof app.WriteDataFileAsync === "function";
+  }
+
+  async function readBucketCache() {
+    if (bucketCacheLoaded) {
+      return;
+    }
+    bucketCacheLoaded = true;
+    if (!canPersistBuckets()) {
+      return;
+    }
+    try {
+      const result = await app.ReadDataFileAsync(BUCKET_CACHE_FILE);
+      let text = undefined;
+      if (typeof result === "string") {
+        text = result;
+      } else if (isTable(result) && result.ok !== false) {
+        if (typeof result.content === "string") {
+          text = result.content;
+        } else if (typeof result.text === "string") {
+          text = result.text;
+        } else if (typeof result.data === "string") {
+          text = result.data;
+        }
+      }
+      if (typeof text !== "string" || text === "") {
+        return;
+      }
+      const parsed = JSON.parse(text);
+      if (isTable(parsed)) {
+        for (const key of Object.keys(parsed)) {
+          const value = parsed[key];
+          if (isTable(value)) {
+            bucketCache[key] = value;
+          }
+        }
+      }
+    } catch (err) {
+      // An unreadable cache is just a cache miss: the buckets are fetched again.
+    }
+  }
+
+  function ensureBucketCache() {
+    if (!bucketCacheLoading) {
+      bucketCacheLoading = readBucketCache();
+    }
+    return bucketCacheLoading;
+  }
+
+  async function saveBucketCache() {
+    if (!canPersistBuckets() || !bucketCacheDirty) {
+      return;
+    }
+    if (bucketSaveRunning) {
+      bucketSavePending = true;
+      return;
+    }
+    bucketSaveRunning = true;
+    bucketCacheDirty = false;
+    try {
+      const now = system.Now();
+      const keep = {};
+      for (const key of Object.keys(bucketCache)) {
+        const sep = key.indexOf(":");
+        const from = sep > 0 ? Number(key.slice(0, sep)) : NaN;
+        const to = sep > 0 ? Number(key.slice(sep + 1)) : NaN;
+        if (Number.isFinite(from) && Number.isFinite(to) && to - from >= DAY / 2 && from >= now - 100 * DAY) {
+          keep[key] = bucketCache[key];
+        }
+      }
+      await app.WriteDataFileAsync(BUCKET_CACHE_FILE, JSON.stringify(keep), { createDirs: true });
+    } catch (err) {
+      // Best effort: the in-memory cache still serves this session.
+    }
+    bucketSaveRunning = false;
+    if (bucketSavePending) {
+      bucketSavePending = false;
+      await saveBucketCache();
+    }
+  }
+
   // The Luau keyed the chart memo by the report table's address; JS objects get a counter instead.
   let reportIds = 0;
   function reportIdentity(report) {
@@ -403,8 +494,11 @@ M.new = function create(ctx, deps) {
         let value = bucketCache[cacheKey];
         if (!value) {
           value = await stats(bucket.from, bucket.to, "none");
-          if (value && bucket.to < now - SETTLED) {
+          if (value && bucket.to < now - SETTLED && !disposed) {
             bucketCache[cacheKey] = value;
+            if (bucket.to - bucket.from >= DAY / 2) {
+              bucketCacheDirty = true;
+            }
           }
         }
         perDay[index] = value || false;
@@ -452,12 +546,21 @@ M.new = function create(ctx, deps) {
     state.localGen += 1;
     const gen = state.localGen;
     changed.Fire();
+    await ensureBucketCache();
+    if (disposed || gen !== state.localGen) {
+      return;
+    }
     const now = system.Now();
     const list = utc
       ? consoleLib.utcDays(dayCount(), now).map((day) => ({ from: day.from, to: Math.min(day.from + DAY, now) }))
       : rm.buckets(range, now);
     const perDay = [];
     const [whole] = await Promise.all([stats(list[0].from, now, "detail"), readBuckets(list, perDay, now, gen)]);
+    if (bucketCacheDirty && !disposed) {
+      task.spawn(async () => {
+        await saveBucketCache();
+      });
+    }
     if (disposed || gen !== state.localGen) {
       return;
     }
@@ -530,7 +633,16 @@ M.new = function create(ctx, deps) {
         forgetConsole();
       }
     } else {
-      remember("console-history", consoleLib.mergeHistory(history, consoleLib.parse(result.csv), range, result.updatedAt ?? system.Now()));
+      let rows = undefined;
+      try {
+        rows = consoleLib.parse(result.csv);
+      } catch (err) {
+        // Not the Console's CSV (an HTML error page, a changed format): say so instead of erasing history.
+        state.consoleError = "server";
+      }
+      if (rows !== undefined) {
+        remember("console-history", consoleLib.mergeHistory(history, rows, range, result.updatedAt ?? system.Now()));
+      }
     }
     changed.Fire();
   }
@@ -550,6 +662,10 @@ M.new = function create(ctx, deps) {
     forgetConsole();
     state.consoleKey = "";
     historyAsked = { version: undefined, at: 0 };
+    if (state.source !== "local" && state.range === "day") {
+      state.range = "week";
+      state.hover = undefined;
+    }
     return true;
   }
 
@@ -591,8 +707,10 @@ M.new = function create(ctx, deps) {
         claudeCode.want(folder, true);
       }
     }
-    clear(bucketCache);
     state.localKey = "";
+    // Abandon a load in flight so ensure() starts a fresh one instead of its stale result winning.
+    state.localGen += 1;
+    state.localLoading = false;
     changed.Fire();
   }
 
@@ -874,6 +992,10 @@ M.new = function create(ctx, deps) {
         forgetConsole();
         keyEditor.SetText("");
         state.source = "console";
+        if (state.range === "day") {
+          state.range = "week";
+        }
+        state.hover = undefined;
       } else {
         state.consoleError = result.error ?? "server";
       }
@@ -1007,7 +1129,11 @@ M.new = function create(ctx, deps) {
       const plotH = chart.HEIGHT - chart.PAD_TOP - chart.PAD_BOTTOM;
       const top = state.chartTop > 0 ? state.chartTop : 1;
       for (const s of series) {
-        const py = chart.PAD_TOP + plotH - ((s.values[hover - 1] ?? 0) / top) * plotH;
+        const value = s.values[hover - 1];
+        if (typeof value !== "number" || !Number.isFinite(value)) {
+          continue;
+        }
+        const py = chart.PAD_TOP + plotH - (value / top) * plotH;
         marker.push(
           ui.box(
             {
@@ -1030,8 +1156,13 @@ M.new = function create(ctx, deps) {
         ]),
       );
       const lines = [ui.text(labelOf(hover), { size: 11, weight: "medium", color: "text-strong" })];
+      let total = 0;
       for (const s of series) {
-        const v = s.values[hover - 1] ?? 0;
+        const v = s.values[hover - 1];
+        if (typeof v !== "number" || !Number.isFinite(v)) {
+          continue;
+        }
+        total += v;
         lines.push(
           ui.row({ gap: 6, align: "center" }, [
             mark(s.key, 12),
@@ -1041,7 +1172,6 @@ M.new = function create(ctx, deps) {
         );
       }
       if (series.length > 1) {
-        const total = series.reduce((sum, s) => sum + (s.values[hover - 1] ?? 0), 0);
         lines.push(
           ui.divider({ key: "gu-tip-line" }),
           ui.row({ gap: 6, align: "center" }, [
@@ -1130,13 +1260,11 @@ M.new = function create(ctx, deps) {
   function render(view, _props) {
     const _ = changed.Version() + hoverChanged.Version() + limits.changed.Version();
     const now = system.Now();
-    // The export counts whole UTC days: no past-24-hours view.
-    if (source() !== "local" && state.range === "day") {
-      state.range = "week";
+    if (!deps.visible || deps.visible()) {
+      ensure();
     }
-    ensure();
     const dir = directory();
-    const entry = limits.want(dir, Limits.FAST);
+    const entry = deps.visible && !deps.visible() ? limits.peek(dir ?? "") : limits.want(dir, Limits.FAST);
     const src = source();
     const consoleConnected = con.connected();
     const cat = catalog();
@@ -1196,10 +1324,16 @@ M.new = function create(ctx, deps) {
           ],
           (v) => {
             state.source = v;
+            // The export counts whole UTC days: no past-24-hours view.
+            if (v !== "local" && state.range === "day") {
+              state.range = "week";
+            }
+            state.hover = undefined;
           },
         ),
         segmented(view, "gu-range", state.range, rangeOptions, (v) => {
           state.range = v;
+          state.hover = undefined;
         }),
         segmented(
           view,
@@ -1212,6 +1346,7 @@ M.new = function create(ctx, deps) {
           ],
           (v) => {
             state.view = v;
+            state.hover = undefined;
           },
         ),
         ui.iconButton({

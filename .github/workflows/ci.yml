@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   check:
-    name: Manifest and catalogs
+    name: Verify and test
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -24,8 +24,14 @@ jobs:
         with:
           node-version: 22
 
-      - name: Check manifest, entry point and i18n coverage
+      - name: Package, manifest, syntax and locales
+        run: node dev/verify.mjs
+
+      - name: Manifest, entry point and i18n coverage
         run: node scripts/check.mjs
+
+      - name: Unit tests
+        run: node --test test/
 
       - name: Check whitespace
         run: git diff --check

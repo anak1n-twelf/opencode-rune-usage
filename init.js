@@ -47,6 +47,7 @@ module.exports = plugin.defineWindow((ctx) => {
   const layout = ctx.GetService("Layout");
   const commands = ctx.GetService("Commands");
   const store = ctx.GetService("Store");
+  const app = ctx.GetService("App");
 
   // What the header chip and the sidebar block show; the defaults are what Desktop's version showed.
   // Visibility switches are read with `model.prefShown`, so a store saved before they existed keeps them on.
@@ -88,6 +89,7 @@ module.exports = plugin.defineWindow((ctx) => {
     },
   });
   let disposed = false;
+  let windowVisible = true;
   ctx.Disposing.Connect(() => {
     disposed = true;
     compactLatch.dispose();
@@ -96,10 +98,24 @@ module.exports = plugin.defineWindow((ctx) => {
       images.Release(id);
     }
   });
+  // Do not tick or renew limit wants while the host window is hidden; resume when it shows again.
+  const visibility = app ? app.VisibilityChanged : undefined;
+  if (visibility && typeof visibility.Connect === "function") {
+    visibility.Connect((visible) => {
+      const next = visible !== false;
+      if (next === windowVisible) {
+        return;
+      }
+      windowVisible = next;
+      if (windowVisible && !disposed) {
+        clock.Fire();
+      }
+    });
+  }
   task.spawn(async () => {
     while (!disposed) {
       await task.wait(30);
-      if (!disposed) {
+      if (!disposed && windowVisible) {
         clock.Fire();
       }
     }
@@ -145,7 +161,7 @@ module.exports = plugin.defineWindow((ctx) => {
   } catch (err) {
     hasQuotaStrip = false;
   }
-  const report = Report.new(ctx, { fmt: f, limits: limits, display: display, bottom: bottomPrefs, showBottom: hasQuotaStrip, providers: reportProviders, gptLinked: (dir) => gpt.want(dir) !== undefined });
+  const report = Report.new(ctx, { fmt: f, limits: limits, display: display, bottom: bottomPrefs, showBottom: hasQuotaStrip, providers: reportProviders, gptLinked: (dir) => (windowVisible ? gpt.want(dir) : gpt.peek(dir)) !== undefined, visible: () => windowVisible });
 
   function openReport() {
     layout.OpenSettings("report");
@@ -422,7 +438,8 @@ module.exports = plugin.defineWindow((ctx) => {
     const circ = 2 * Math.PI * r;
     const [track, trackA] = rgbOpacity("text-base", 0.09);
     const [ink, inkA] = levelInk(level);
-    const p = Math.min(Math.max(percent, 0), 100);
+    // Whole percentages keep the cache small: the 16 px ring looks the same either way.
+    const p = Math.round(Math.min(Math.max(percent, 0), 100));
     const parts = [
       `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" fill="none">`,
       `<circle cx="${c}" cy="${c}" r="${r}" stroke="${track}" stroke-opacity="${fmt(trackA)}" stroke-width="2"/>`,
@@ -436,7 +453,7 @@ module.exports = plugin.defineWindow((ctx) => {
       const dot = Math.max(2, r - 3.25);
       const [dotInk, dotA] = levelInk(inner.level);
       parts.push(`<circle cx="${c}" cy="${c}" r="${fmt(dot)}" fill="${track}" fill-opacity="${fmt(trackA)}"/>`);
-      const d = sectorPath(c, c, dot, inner.percent);
+      const d = sectorPath(c, c, dot, Math.round(Math.min(Math.max(inner.percent, 0), 100)));
       if (d !== "") {
         parts.push(`<path d="${d}" fill="${dotInk}" fill-opacity="${fmt(dotA)}"/>`);
       }
@@ -575,7 +592,7 @@ module.exports = plugin.defineWindow((ctx) => {
   // `titlebar`: the pill at the titlebar's end, with Go's and Claude's glyphs and no text.
   function renderQuotaChipView(view, props, compact, titlebar) {
     const dir = props.directory ?? routedDir();
-    const entry = limits.want(dir, Limits.SLOW);
+    const entry = windowVisible ? limits.want(dir, Limits.SLOW) : limits.peek(dir);
     const _ = limits.changed.Version() + clock.Version() + display.Version();
     const now = system.Now();
     const goWindows = model.viewWindows(entry.info, now);
@@ -608,6 +625,7 @@ module.exports = plugin.defineWindow((ctx) => {
             radius: 6,
             align: "center",
             role: "button",
+            focusable: true,
             label: f.t("chip.title"),
             help: entry.error !== undefined ? f.t("error.title") : f.t("chip.title"),
           },
@@ -679,14 +697,14 @@ module.exports = plugin.defineWindow((ctx) => {
 
   // Returns [reading, windows].
   function claudeFor(dir, now) {
-    const reading = claude.want(dir);
+    const reading = windowVisible ? claude.want(dir) : claude.peek(dir);
     const _ = claude.changed.Version();
     return [reading, reading ? Claude.windows(reading.meters, now) : []];
   }
 
   // Returns [reading, windows].
   function gptFor(dir, now) {
-    const reading = gpt.want(dir);
+    const reading = windowVisible ? gpt.want(dir) : gpt.peek(dir);
     const _ = gpt.changed.Version();
     return [reading, reading ? GPT.windows(reading.meters, now) : []];
   }
@@ -781,7 +799,7 @@ module.exports = plugin.defineWindow((ctx) => {
 
   function renderQuotaPopover(view, props) {
     const dir = (isTable(props.data) ? props.data.directory : undefined) ?? routedDir();
-    const entry = limits.want(dir, Limits.SLOW);
+    const entry = windowVisible ? limits.want(dir, Limits.SLOW) : limits.peek(dir);
     const _ = limits.changed.Version() + clock.Version() + display.Version();
     const now = system.Now();
     const mode = display.Get().chip ?? "remaining";
@@ -867,7 +885,8 @@ module.exports = plugin.defineWindow((ctx) => {
     if (bottomPrefs.Get().showQuota === false) {
       return undefined;
     }
-    const entry = limits.want(props.directory ?? routedDir(), Limits.SLOW);
+    const sidebarDir = props.directory ?? routedDir();
+    const entry = windowVisible ? limits.want(sidebarDir, Limits.SLOW) : limits.peek(sidebarDir);
     const now = system.Now();
     const [, claudeWindows] = claudeFor(props.directory ?? routedDir(), now);
     const [, gptWindows] = gptFor(props.directory ?? routedDir(), now);
@@ -893,6 +912,7 @@ module.exports = plugin.defineWindow((ctx) => {
         radius: 8,
         hover: "surface-hover",
         role: "button",
+        focusable: true,
         label: f.t("chip.title"),
         help: f.t(mode === "used" ? "sidebar.used" : "sidebar.remaining"),
         onPress: () => {
@@ -978,7 +998,9 @@ module.exports = plugin.defineWindow((ctx) => {
       alwaysInTitlebar: true,
       show: () => {
         const _ = limits.changed.Version() + clock.Version() + display.Version();
-        limits.want(routedDir(), Limits.SLOW);
+        if (windowVisible) {
+          limits.want(routedDir(), Limits.SLOW);
+        }
         claudeFor(routedDir(), system.Now());
         return undefined;
       },
@@ -1231,6 +1253,7 @@ module.exports = plugin.defineWindow((ctx) => {
         const entry = HEAT[cell.level];
         const fill = entry[0];
         const alpha = entry[1];
+        const description = f.t("activity.steps", { date: i18n.Date(cell.at + DAY / 2, "monthDay"), count: cell.steps });
         cells.push(
           ui.box({
             key: String(index * 10 + dayIndex),
@@ -1239,7 +1262,8 @@ module.exports = plugin.defineWindow((ctx) => {
             radius: 2,
             fill: fill,
             opacity: alpha,
-            help: f.t("activity.steps", { date: i18n.Date(cell.at + DAY / 2, "monthDay"), count: cell.steps }),
+            label: description,
+            help: description,
           }),
         );
       }
@@ -1560,7 +1584,8 @@ module.exports = plugin.defineWindow((ctx) => {
   }
 
   function renderPanel(view, props) {
-    const entry = limits.want(props.directory ?? routedDir(), Limits.SLOW);
+    const panelDir = props.directory ?? routedDir();
+    const entry = windowVisible ? limits.want(panelDir, Limits.SLOW) : limits.peek(panelDir);
     const _ = limits.changed.Version() + clock.Version();
     const now = system.Now();
     let updated = undefined;

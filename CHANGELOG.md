@@ -4,6 +4,34 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## Unreleased
+
+### Added
+
+- Root `package.json` exporting `./gui-experimental` to `plugin.toml`, so `opencode plugin add github:anak1n-twelf/opencode-rune-usage#main` works.
+- `dev/verify.mjs` (package export, manifest version and contract, syntax, locale key parity and no bundled fonts), run in CI with the unit tests.
+- Tag-driven release workflow that checks the version against the tag, builds the plugin zip and takes the notes from this changelog.
+- Closed daily usage buckets are kept in the plugin data folder when the host exposes the data-file API, so reloads do not read them again.
+- Tests for Console CSV validation, limits backoff and 404 stops, price ambiguity, failed chart buckets and the hidden-window pause.
+
+### Changed
+
+- Limits polling now backs off exponentially (60 s up to 15 min) after a failure, stops polling on a 404 until a manual refresh, respects recent interest and prunes idle folders.
+- The 30 s clock and limit wants pause while the host window is hidden and resume when it is shown.
+- A manual Refresh abandons any local load in flight and keeps the closed-bucket cache.
+- Settings pages, installation docs and contributing notes now point to OpenCode Desktop and the package install.
+
+### Fixed
+
+- A Console response that is not the export CSV is reported as an error instead of replacing the cached history with empty days.
+- Model prices no longer fall back to an ambiguous model id shared by two providers.
+- Failed days are skipped in the chart instead of being drawn at zero.
+- The compact percentage under 0.1% uses the language's decimal separator.
+- Changing range or source clears the chart hover, and the range correction runs in handlers instead of during render.
+- The compact latch prunes idle session states, and the quota ring cache rounds percentages to whole numbers.
+- The quota chips, sidebar block and heatmap cells have accessible labels; removed unused locale keys and the unused `sidebarPreferences` store.
+- The Codex client version matches `plugin.toml` again.
+
 ## 0.8.1 - 2026-12-25
 
 ### Changed

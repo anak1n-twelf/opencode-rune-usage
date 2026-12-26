@@ -1,0 +1,49 @@
+{
+  "name": "opencode-rune-usage",
+  "version": "0.8.1",
+  "description": "Session speed card and a Go quota chip in the session header, a sidebar quota block and titlebar pill, and a usage report with charts, CSV export, the Console export and display options.",
+  "license": "MIT",
+  "author": "anak1n-twelf",
+  "homepage": "https://github.com/anak1n-twelf/opencode-rune-usage#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/anak1n-twelf/opencode-rune-usage.git"
+  },
+  "bugs": {
+    "url": "https://github.com/anak1n-twelf/opencode-rune-usage/issues"
+  },
+  "keywords": [
+    "opencode",
+    "opencode-plugin",
+    "opencode-desktop",
+    "gui-plugin",
+    "usage",
+    "quota",
+    "cost",
+    "tokens"
+  ],
+  "exports": {
+    "./gui-experimental": "./plugin.toml"
+  },
+  "files": [
+    "*.js",
+    "plugin.toml",
+    "plugin.schema.json",
+    "locales",
+    "icons",
+    "docs",
+    "LICENSE",
+    "README.md",
+    "README.es.md",
+    "CHANGELOG.md",
+    "SECURITY.md",
+    "THIRD_PARTY_NOTICES.md"
+  ],
+  "scripts": {
+    "verify": "node dev/verify.mjs",
+    "test": "node --test test/"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
