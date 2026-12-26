@@ -27,7 +27,7 @@ opencode plugin add github:anak1n-twelf/opencode-rune-usage#main
 
 With `#main`, OpenCode Desktop checks for a newer commit at startup and every 24 hours, installs it and reloads the plugin. On first start, confirm **Go usage+** when OpenCode Desktop asks for its capabilities, and reload it in **Settings → Extensions → Plugins** or restart Rune if needed.
 
-**Remove a manual copy first.** A copy installed from the zip or cloned with git in the manual folder above must be removed before installing the package. OpenCode rejects a second plugin with the same ID: the package shows `failed` with a duplicate plugin ID and its GUI part does not load.
+**Remove a manual copy first.** If a copy from the zip or a git clone is in the manual folder above, remove it before installing the package. In an isolated test with both present, the app showed one **Go usage+ 0.8.1** entry, **On**, with the local `go-usage` folder as its source; no duplicate-plugin error appeared. Removing the local copy leaves the package as the one that loads and updates.
 
 ### Manual install (zip)
 

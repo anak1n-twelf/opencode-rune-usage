@@ -46,7 +46,7 @@ Con `#main`, OpenCode Desktop busca un commit más nuevo al arrancar y cada 24 h
 opencode plugin remove github:anak1n-twelf/opencode-rune-usage#main
 ```
 
-**Quita antes una copia manual.** Una copia instalada desde el zip o clonada con git en `%APPDATA%\rune-opencode\plugins\go-usage` (o en la carpeta manual de Linux o macOS) debe eliminarse antes de instalar el paquete. OpenCode rechaza un segundo plugin con el mismo ID: el paquete aparece como `failed` con un ID de plugin duplicado y su parte GUI no carga.
+**Quita antes una copia manual.** Si hay una copia del zip o de un clon con git en `%APPDATA%\rune-opencode\plugins\go-usage` (o en la carpeta manual de Linux o macOS), elimínala antes de instalar el paquete. En una prueba aislada con ambos instalados, la app mostró una sola entrada **Go usage+ 0.8.1**, **On**, con la carpeta local `go-usage` como origen; no apareció ningún error de plugin duplicado. Al quitar la copia local, el paquete queda como el que carga y se actualiza.
 
 ### Requisitos
 
