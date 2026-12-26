@@ -1,6 +1,6 @@
 # Screenshots
 
-The images in `docs/images/` are crops of the real Go usage+ plugin running in OpenCode (Rune) on Windows. They are not pictures of the built-in **View usage** dialog, and they are not mockups of the Electron app.
+The images in `docs/images/` are crops of the real Go usage+ plugin running in OpenCode Desktop on Windows. They are not pictures of the built-in **View usage** dialog, and they are not mockups of the Electron app.
 
 | Image | What it shows |
 | --- | --- |

@@ -111,13 +111,17 @@ function listPrice(found) {
 M.catalog = function catalog(models) {
   const own = new Map();
   const byId = new Map();
+  const ambiguousIds = new Set();
   for (const m of vals(models)) {
     const key = m.providerID + "\0" + m.id;
     if (!own.has(key)) {
       own.set(key, m);
     }
-    if (!byId.has(m.id)) {
+    const first = byId.get(m.id);
+    if (!first) {
       byId.set(m.id, m);
+    } else if (first.providerID !== m.providerID) {
+      ambiguousIds.add(m.id);
     }
   }
   const prices = new Map();
@@ -125,8 +129,9 @@ M.catalog = function catalog(models) {
     price: (providerID, id) => {
       const key = providerID + "\0" + id;
       if (!prices.has(key)) {
-        // A Console export names Go models under its own provider id; fall back to the model id alone.
-        const found = own.get(key) ?? byId.get(id);
+        // A Console export names Go models under its own provider id; fall back to the model id alone
+        // only when that id is unambiguous across providers.
+        const found = own.get(key) ?? (ambiguousIds.has(id) ? undefined : byId.get(id));
         prices.set(key, found ? listPrice(found) : undefined);
       }
       return prices.get(key);
@@ -317,8 +322,10 @@ M.measure = function measure(usage, metric, valuation) {
 M.providerSeries = function providerSeries(stats, count, metric, valuation, max) {
   const limit = max ?? 3;
   const byProvider = {};
+  const valid = new Array(count);
   for (let index = 1; index <= count; index++) {
     const bucket = stats[index - 1];
+    valid[index - 1] = isTable(bucket);
     if (isTable(bucket) && isTable(bucket.models)) {
       for (const usage of vals(bucket.models)) {
         const key = M.providerKey(usage.model.providerID);
@@ -334,8 +341,14 @@ M.providerSeries = function providerSeries(stats, count, metric, valuation, max)
   const all = [];
   for (const [key, values] of Object.entries(byProvider)) {
     let total = 0;
-    for (const v of values) {
-      total += v;
+    for (let i = 0; i < count; i++) {
+      // A bucket that failed to load is missing, not a day at zero.
+      if (!valid[i]) {
+        values[i] = null;
+      }
+      if (typeof values[i] === "number") {
+        total += values[i];
+      }
     }
     all.push({ key: key, values: values, total: total });
   }
@@ -351,8 +364,12 @@ M.providerSeries = function providerSeries(stats, count, metric, valuation, max)
       kept.push(series);
     } else {
       for (const [j, v] of series.values.entries()) {
-        other[j] += v;
-        otherTotal += v;
+        if (typeof v !== "number") {
+          other[j] = null;
+        } else if (other[j] !== null) {
+          other[j] += v;
+          otherTotal += v;
+        }
       }
     }
   }

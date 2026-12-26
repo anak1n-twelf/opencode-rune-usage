@@ -1,6 +1,6 @@
 # Contributing
 
-Thanks for taking the time to improve OpenCode Rune Usage.
+Thanks for taking the time to improve the Go usage+ plugin for OpenCode Desktop.
 
 ## Before you start
 
@@ -15,10 +15,12 @@ Thanks for taking the time to improve OpenCode Rune Usage.
 ```bash
 git clone https://github.com/anak1n-twelf/opencode-rune-usage.git
 cd opencode-rune-usage
+node dev/verify.mjs
 node scripts/check.mjs
+pnpm test
 ```
 
-Copy or symlink the folder into your Rune user plugin directory and reload Rune. See
+Copy or symlink the folder into your OpenCode Desktop user plugin directory and reload the app, or install it with `opencode plugin add github:anak1n-twelf/opencode-rune-usage#main`. See
 [docs/installation.md](docs/installation.md).
 
 ## What to include in a pull request
@@ -28,7 +30,7 @@ Copy or symlink the folder into your Rune user plugin directory and reload Rune.
 - A reference to the upstream change when the fix belongs in `opencode-rune`.
 - Updated copy in **both** `locales/en.json` and `locales/es.json`.
 - Documentation updates when a section, state or data source changes.
-- A clean `node scripts/check.mjs`.
+- Clean `node dev/verify.mjs`, `node scripts/check.mjs` and `pnpm test`.
 
 ## Style
 
@@ -51,7 +53,7 @@ Document the Spanish catalog fallback
 
 ## Testing UI changes
 
-There are no automated UI tests, upstream or here. Verify by running Rune with the plugin enabled:
+The layout has no automated UI tests. Verify UI changes by running OpenCode Desktop with the plugin enabled:
 
 1. Open **Settings → Usage**. Switch This computer / Console, Cost / Tokens / Limits, and 7 / 30 / 90 days.
 2. Hover the chart: the mark stays on the day under the pointer.

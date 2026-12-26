@@ -16,9 +16,6 @@ description = "Session speed card and quota chips (OpenCode Go, Claude, GPT) in 
 name = "displayPreferences"
 
 [[stores]]
-name = "sidebarPreferences"
-
-[[stores]]
 name = "sidebarQuota"
 
 # The Console key as versions before 0.8.0 saved it; emptied once it is in the credential store.

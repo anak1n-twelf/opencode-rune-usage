@@ -2,7 +2,7 @@
 
 The plugin is one window half, `plugin.defineWindow` in `init.js`. There is no app half and no Rust.
 
-Current official Rune (dev-1391 and later) runs JavaScript plugins (Psychoscript, CommonJS) and loads `init.js`.
+Current OpenCode Desktop runs JavaScript plugins (Psychoscript, CommonJS) and loads `init.js`.
 The `.luau` tree was removed on 2026-12-08; the JavaScript tree is the only one.
 
 | File | Role |

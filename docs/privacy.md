@@ -6,7 +6,7 @@
 - The report's **All** source reads Codex CLI's and Claude Code's session files on this computer and keeps only hours,
   model names and token counts. Prompts and replies are not kept, shown or sent.
 - Display preferences and the last figures read (days, model names, token counts and cost; no ids) live in the plugin
-  stores on this computer. The Console key lives in the system's credential store; the key read from it is held in memory only while the plugin runs.
+  stores on this computer. The Console key lives in the system's credential store; the key read from it is held in memory only while the plugin runs. Closed daily buckets are cached in the plugin data folder so reloads do not re-read them.
 - Nothing in this repository is an API key, a session id, a prompt or a personal path.
 
 ## Leaves the machine only if you connect Console
