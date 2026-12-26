@@ -11,7 +11,7 @@ const PROVIDERS = ["openai", "openai-codex"];
 const DAY_MINUTES = 1440;
 
 const M = {};
-M.VERSION = "0.8.0"; // plugin.toml's
+M.VERSION = "0.8.1"; // plugin.toml's
 M.windows = Plan.windows;
 M.isProvider = function isProvider(id) {
   return PROVIDERS.indexOf(id) >= 0;
