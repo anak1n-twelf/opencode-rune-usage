@@ -1,10 +1,11 @@
 # Development
 
 ```bash
+node dev/verify.mjs
 node scripts/check.mjs
 ```
 
-The script checks `plugin.toml`, `init.js`, `icons/usage.svg`, and that every `f.t("…")` key in the JavaScript sources exists in both locale files. Plural keys may be stored as `<key>.one` and `<key>.other`.
+`dev/verify.mjs` checks the package export, the manifest, JavaScript syntax and that both locales have the same keys. `scripts/check.mjs` checks `plugin.toml`, `init.js`, `icons/usage.svg`, and that every `f.t("…")` key in the JavaScript sources exists in both locale files. Plural keys may be stored as `<key>.one` and `<key>.other`.
 
 `node --test test/*.test.js` runs the plugin's tests against a stand-in host: report and panel redraws, session statistics, Console key storage, session-file scans and Codex's launch. The file-scan and Codex tests need Windows and PowerShell. Also run the app and look at **Settings → Usage**, the session header and the side panel.
 

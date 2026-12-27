@@ -44,6 +44,7 @@ exports.newHost = function newHost(options) {
     stores: {},
     secrets: o.secrets ?? new Map(),
     secretsUp: true,
+    dataFiles: o.dataFiles,
     locale: "en",
     resources: {},
     // What the server, a child process and the network answer.
@@ -114,6 +115,17 @@ exports.newHost = function newHost(options) {
     return host.stores[name];
   };
   let ids = 0;
+  const visibility = signal();
+  host.visibility = visibility;
+  const app = { Platform: "windows", VisibilityChanged: visibility };
+  if (host.dataFiles) {
+    const files = host.dataFiles;
+    app.ReadDataFileAsync = async (name) => (name in files ? { ok: true, content: files[name] } : { ok: false, status: 404 });
+    app.WriteDataFileAsync = async (name, text) => {
+      files[name] = String(text);
+      return { ok: true };
+    };
+  }
   const services = {
     Sessions: { Routed: () => host.routed, Get: (id) => (host.sessions ?? {})[id] },
     Composer: { Model: () => undefined },
@@ -141,7 +153,7 @@ exports.newHost = function newHost(options) {
       Number: (n) => String(n),
       Date: (ms, style) => (host.date ? host.date(ms, style) : style + " " + new Date(ms).toISOString()),
     },
-    App: { Platform: "windows" },
+    App: app,
     Server: {
       EncodeUri: encodeURIComponent,
       RequestAsync: (method, url) => {

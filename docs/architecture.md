@@ -28,7 +28,7 @@ The `.luau` tree was removed on 2026-12-08; the JavaScript tree is the only one.
 | `locales/en.json`, `locales/es.json` | Every user-facing string |
 | `icons/usage.svg` | Bar icon for the Settings page and the side panel |
 
-Stores, declared in `plugin.toml`: `displayPreferences`, `sidebarPreferences`, `sidebarQuota`, `console-link`, `console-key` (keys saved before
+Stores, declared in `plugin.toml`: `displayPreferences`, `sidebarQuota`, `console-link`, `console-key` (keys saved before
 0.8.0) and the `cache-*` stores with the last figures read. The Console key itself is in the host's Secrets service.
 
 Psychoscript's `Date` has no local time zone, so the JavaScript tree takes the local UTC offset from

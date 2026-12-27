@@ -4,6 +4,23 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 0.8.2 - 2026-12-27
+
+### Changed
+
+- Limits that cannot be read are asked for less often: after 60 s, then 2, 4 and 8 minutes, up to 15. If the server says
+  they do not exist, asking stops until you press Refresh.
+- Nothing new is asked for while the window is hidden; the report catches up when it shows again.
+- The quota chips, the sidebar block and the activity cells have names for screen readers.
+
+### Fixed
+
+- A Console answer that is not the export no longer erases the saved history: the report says it could not be read.
+- A day that failed to load is left out of the chart instead of drawn at zero.
+- Refresh starts over when a load is already on its way, instead of waiting for the old one.
+- Changing the source or the range clears the mark left on the chart.
+- Percentages under 0.1% use the language's decimal separator.
+
 ## 0.8.1 - 2026-12-25
 
 ### Changed
