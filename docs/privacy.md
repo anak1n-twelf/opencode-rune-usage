@@ -15,6 +15,12 @@ Connecting Console sends the usage-read key and the export request to `https://o
 
 **Open usage in Console** opens the workspace usage page with `System:OpenExternal`. That is the same browser link the report already shows.
 
+## Go plan name
+
+To name the Go plan (Go, Go Plus or Go Teams), the plugin reads the OpenCode account connection the server already stores
+(`GET /api/credential`) and asks `https://opencode.ai/console/api/go/status` with it. The token is held in memory for
+that request only, never saved or logged, and sent only to `opencode.ai`. If the request fails, the label stays Go.
+
 ## Claude and ChatGPT plan limits
 
 Read only when Claude Agent or ChatGPT is connected in OpenCode. The plugin starts the Claude Code or Codex CLI installed on

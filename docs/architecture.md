@@ -12,6 +12,7 @@ The `.luau` tree was removed on 2026-12-08; the JavaScript tree is the only one.
 | `reportmodel.js` | Buckets, list price, cache savings, provider series |
 | `chart.js` | Area chart as an SVG for `Images.FromSvg` |
 | `limits.js` | `GET /api/experimental/usage/limits` and the Go windows |
+| `plan.js` | Go plan name from the Console account (`GET /api/go/status`), cached and falling back to Go |
 | `pace.js` | When a reading may be asked for again: a pause after a good one, a growing one after failures |
 | `planlimits.js` | What both plan limits share: the OpenCode connection, when to read, the window views |
 | `claude.js` | Claude plan limits: asks the installed Claude Code for `/usage` in Claude Agent's folder |

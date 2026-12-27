@@ -21,6 +21,7 @@ const Heat = require("./heatmap");
 const Report = require("./report");
 const CompactLatch = require("./compactlatch");
 const PopoverLayout = require("./popoverlayout");
+const Plan = require("./plan");
 
 const CHIP_TEXT = Object.freeze({ size: 12, color: "text-muted", tabular: true, noWrap: true });
 const MONTH_ABBR = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -52,8 +53,8 @@ module.exports = plugin.defineWindow((ctx) => {
   // What the header chip and the sidebar block show; the defaults are what Desktop's version showed.
   // Visibility switches are read with `model.prefShown`, so a store saved before they existed keeps them on.
   const display = store.Value("displayPreferences", {
-    chip: "remaining",
-    sidebar: "remaining",
+    chip: "used",
+    sidebar: "used",
     number: "monthly",
     showStatsChip: true,
     showQuotaChip: true,
@@ -64,6 +65,7 @@ module.exports = plugin.defineWindow((ctx) => {
   const bottomPrefs = store.Value("sidebarQuota", { showQuota: true });
 
   const limits = Limits.new(ctx);
+  const plan = Plan.new(ctx);
   const claude = Claude.new(ctx);
   const gpt = GPT.new(ctx);
   const statsStore = SS.newStore(ctx);
@@ -172,7 +174,7 @@ module.exports = plugin.defineWindow((ctx) => {
   function refreshQuota() {
     const dir = routedDir() ?? "";
     task.spawn(async () => {
-      await Promise.all([limits.refresh(dir), claude.refresh(dir), gpt.refresh(dir)]);
+      await Promise.all([limits.refresh(dir), plan.refresh(), claude.refresh(dir), gpt.refresh(dir)]);
     });
   }
 
@@ -595,7 +597,7 @@ module.exports = plugin.defineWindow((ctx) => {
   function renderQuotaChipView(view, props, compact, titlebar) {
     const dir = props.directory ?? routedDir();
     const entry = windowVisible ? limits.want(dir, Limits.SLOW) : limits.peek(dir);
-    const _ = limits.changed.Version() + clock.Version() + display.Version();
+    const _ = limits.changed.Version() + plan.changed.Version() + clock.Version() + display.Version();
     const now = system.Now();
     const goWindows = model.viewWindows(entry.info, now);
     const [claudeReading, claudeWindows] = claudeFor(dir, now);
@@ -640,15 +642,20 @@ module.exports = plugin.defineWindow((ctx) => {
       ]);
     }
     const prefs = display.Get();
-    const mode = prefs.chip ?? "remaining";
+    const mode = prefs.chip ?? "used";
     const numbered = prefs.number === "short" ? short : month ?? short;
     const limited = short.limited || (month !== undefined && month.limited);
     const level = Math.max(short.level, month ? month.level : 0);
     const prefix = kind === "claude" ? "claude.chip." : kind === "gpt" ? "gpt.chip." : "chip.";
     const titleKey = kind === "claude" ? "claude.title" : kind === "gpt" ? "gpt.title" : "chip.title";
+    const percent = Math.floor(model.shownPercent(numbered, mode) + 0.5);
     const text = limited
-      ? f.t(prefix + "limited")
-      : f.t(prefix + (mode === "used" ? "label" : "labelLeft"), { percent: Math.floor(model.shownPercent(numbered, mode) + 0.5) });
+      ? kind === "go"
+        ? f.t("chip.limited", { product: plan.label() })
+        : f.t(prefix + "limited")
+      : kind === "go"
+        ? f.t(mode === "used" ? "chip.labelUsed" : "chip.labelLeft", { product: plan.label(), percent: percent })
+        : f.t(prefix + (mode === "used" ? "label" : "labelLeft"), { percent: percent });
     const summary = [f.t(titleKey)];
     for (const w of windows) {
       summary.push(f.t("window." + w.key) + ": " + shownText(w, mode) + " · " + resetText(w.resetsAt, now));
@@ -802,9 +809,9 @@ module.exports = plugin.defineWindow((ctx) => {
   function renderQuotaPopover(view, props) {
     const dir = (isTable(props.data) ? props.data.directory : undefined) ?? routedDir();
     const entry = windowVisible ? limits.want(dir, Limits.SLOW) : limits.peek(dir);
-    const _ = limits.changed.Version() + clock.Version() + display.Version();
+    const _ = limits.changed.Version() + plan.changed.Version() + clock.Version() + display.Version();
     const now = system.Now();
-    const mode = display.Get().chip ?? "remaining";
+    const mode = display.Get().chip ?? "used";
     const [claudeReading, claudeWindows] = claudeFor(dir, now);
     const [gptReading, gptWindows] = gptFor(dir, now);
     const goWindows = model.viewWindows(entry.info, now);
@@ -882,7 +889,7 @@ module.exports = plugin.defineWindow((ctx) => {
 
   // Desktop's sidebar quota (sidebar.tsx): one block per provider. Its tooltip says whether the numbers are used or left. Above the sidebar's footer, where Desktop mounted it.
   function renderSidebarQuota(view, props) {
-    const _ = limits.changed.Version() + clock.Version() + display.Version() + bottomPrefs.Version() + gpt.changed.Version();
+    const _ = limits.changed.Version() + plan.changed.Version() + clock.Version() + display.Version() + bottomPrefs.Version() + gpt.changed.Version();
     // Shown unless the user turned it off: an older store that never held the key keeps its default.
     if (bottomPrefs.Get().showQuota === false) {
       return undefined;
@@ -892,9 +899,9 @@ module.exports = plugin.defineWindow((ctx) => {
     const now = system.Now();
     const [, claudeWindows] = claudeFor(props.directory ?? routedDir(), now);
     const [, gptWindows] = gptFor(props.directory ?? routedDir(), now);
-    const mode = display.Get().sidebar ?? "remaining";
+    const mode = display.Get().sidebar ?? "used";
     const rows = [
-      ...sidebarRows("go", f.t("sidebar.title"), model.viewWindows(entry.info, now), now, mode),
+      ...sidebarRows("go", plan.label(), model.viewWindows(entry.info, now), now, mode),
       ...sidebarRows("claude", f.t("claude.name"), claudeWindows, now, mode),
       ...sidebarRows("gpt", f.t("gpt.name"), gptWindows, now, mode),
     ];
@@ -1631,7 +1638,7 @@ module.exports = plugin.defineWindow((ctx) => {
           disabled: entry.loading,
           onPress: async () => {
             const dir = props.directory ?? routedDir() ?? "";
-            await Promise.all([limits.refresh(dir), claude.refresh(dir), gpt.refresh(dir)]);
+            await Promise.all([limits.refresh(dir), plan.refresh(), claude.refresh(dir), gpt.refresh(dir)]);
           },
         }),
       ]),
@@ -1641,12 +1648,12 @@ module.exports = plugin.defineWindow((ctx) => {
     const [claudeReading, claudeWindows] = claudeFor(props.directory ?? routedDir(), now);
     if (claudeReading) {
       children.push(ui.divider());
-      children.push(panelSection(f.t("claude.title"), providerBody("claude", claudeReading, claudeWindows, now, display.Get().chip ?? "remaining")));
+      children.push(panelSection(f.t("claude.title"), providerBody("claude", claudeReading, claudeWindows, now, display.Get().chip ?? "used")));
     }
     const [gptReading, gptWindows] = gptFor(props.directory ?? routedDir(), now);
     if (gptReading) {
       children.push(ui.divider());
-      children.push(panelSection(f.t("gpt.title"), providerBody("gpt", gptReading, gptWindows, now, display.Get().chip ?? "remaining")));
+      children.push(panelSection(f.t("gpt.title"), providerBody("gpt", gptReading, gptWindows, now, display.Get().chip ?? "used")));
     }
     children.push(ui.divider());
     children.push(renderUsage(view, props.width));
