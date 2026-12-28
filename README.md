@@ -56,10 +56,10 @@ Right-click a session row for **Open Go usage**, which opens the usage panel for
 Two chips sit in the session header:
 
 - **Session statistics** — recent step speed with a tiny sparkline (its tooltip repeats the turn figures). The popover opens a card for the newest settled turn: recent speed with its per-step curve, turn average TPS, turn output tokens and peak step speed, followed by LLM time, tool time, time to first token, whole-session TPS and the turn/step counts.
-- **Go quota** — a ring for the tighter of the 5-hour and weekly windows, a monthly pie in the centre, and a number that reads the monthly window by default (used or remaining). A compact quota pill sits at the titlebar's end and stays visible outside a session; the quota block also appears above the sidebar footer.
+- **Go quota** — a ring for the tighter of the 5-hour and weekly windows, a monthly pie in the centre, and a number that reads the monthly window (used or remaining, used by default). The Go chip and the sidebar block title show the plan name from the Console account (Go, Go Plus or Go Teams), falling back to Go. A compact quota pill sits at the titlebar's end and stays visible outside a session; the quota block also appears above the sidebar footer.
 - **Claude and GPT** — with one of their models selected in the composer, the chip shows that plan's limits instead of Go's. Its popover, the sidebar block and the side panel list every connected plan.
 
-**Display options** on the same Settings page chooses which window the number reads and whether it shows used or left. It also has switches to show or hide the speed chip and the quota chip in the session header, and a separate switch for the quota pill in the title bar; the sidebar quota block keeps its own switch. Changes apply immediately without restarting.
+**Display options** on the same Settings page chooses which window the number reads and whether it shows used or left (used by default). It also has switches to show or hide the speed chip and the quota chip in the session header, and a separate switch for the quota pill in the title bar; the sidebar quota block keeps its own switch. Changes apply immediately without restarting.
 
 ### Side panel
 
