@@ -92,3 +92,51 @@ test("the plan is read from the Console and announced once", async () => {
   assert.equal(fetches[0].headers["x-org-id"], "wrk_1");
   assert.equal(fire, 1);
 });
+
+test("nothing is read while the plan name option is off", async () => {
+  let requests = 0;
+  let fetches = 0;
+  const signal = () => ({ Version: () => 0, Fire: () => {} });
+  global.task = { spawn: () => {}, wait: () => new Promise(() => {}) };
+  const ctx = {
+    GetService: (name) => {
+      if (name === "Server") {
+        return {
+          RequestAsync: async () => {
+            requests += 1;
+            return { ok: true, status: 200, json: CRED };
+          },
+        };
+      }
+      if (name === "Http") {
+        return {
+          FetchAsync: async () => {
+            fetches += 1;
+            return { ok: true, status: 200, text: JSON.stringify({ product: "go-teams" }) };
+          },
+        };
+      }
+      if (name === "System") {
+        return { Now: () => 1000 };
+      }
+      throw new Error("unexpected " + name);
+    },
+    CreateSignal: signal,
+    Disposing: { Connect: () => {} },
+  };
+  let on = false;
+  const plan = Plan.new(ctx, () => on);
+  await plan.refresh();
+  assert.equal(plan.label(), "Go");
+  assert.equal(requests, 0);
+  assert.equal(fetches, 0);
+  on = true;
+  await plan.refresh();
+  assert.equal(plan.label(), "Go Teams");
+  assert.equal(requests, 1);
+  assert.equal(fetches, 1);
+  on = false;
+  await plan.refresh();
+  assert.equal(plan.label(), "Go");
+  assert.equal(plan.info().updatedAt, undefined);
+});

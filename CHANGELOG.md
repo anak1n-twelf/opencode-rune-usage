@@ -4,15 +4,16 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## Unreleased
+## 0.9.0 - 2026-12-28
 
 ### Changed
 
 - Quota chips and the sidebar block show `used` by default instead of remaining; the choice is still under
   **Display options**.
-- The Go chip and sidebar block title use the plan name from the Console account (Go, Go Plus or Go Teams) instead of
-  always saying Go. The OpenCode connection is read from the server in memory and sent only to `opencode.ai`; Go stays
-  as the fallback.
+- The Go chip and sidebar block title can show the plan name from the Console account (Go, Go Plus or Go Teams)
+  instead of always saying Go. It is an option under **Display options**, off by default: when on, the plugin reads the
+  OpenCode account connection the server stores (`GET /api/credential`, which lists every stored credential; only the
+  active OpenCode connection is used) and asks `opencode.ai/console/api/go/status` in memory. Go stays the fallback.
 
 ## 0.8.2 - 2026-12-27
 

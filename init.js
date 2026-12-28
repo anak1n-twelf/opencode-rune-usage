@@ -59,13 +59,15 @@ module.exports = plugin.defineWindow((ctx) => {
     showStatsChip: true,
     showQuotaChip: true,
     showQuotaTitlebar: true,
+    planName: false,
   });
   // A store of its own: `sidebarPreferences` held the bottom strip's switch, a surface this panel no
   // longer has, and an explicit false there would hide the new block.
   const bottomPrefs = store.Value("sidebarQuota", { showQuota: true });
 
   const limits = Limits.new(ctx);
-  const plan = Plan.new(ctx);
+  // Off by default: the plan name reads the server's OpenCode account connection, which lists every stored credential.
+  const plan = Plan.new(ctx, () => display.Get().planName === true);
   const claude = Claude.new(ctx);
   const gpt = GPT.new(ctx);
   const statsStore = SS.newStore(ctx);
@@ -165,7 +167,7 @@ module.exports = plugin.defineWindow((ctx) => {
   } catch (err) {
     hasQuotaStrip = false;
   }
-  const report = Report.new(ctx, { fmt: f, limits: limits, display: display, bottom: bottomPrefs, showBottom: hasQuotaStrip, providers: reportProviders, gptLinked: (dir) => (windowVisible ? gpt.want(dir) : gpt.peek(dir)) !== undefined, visible: () => windowVisible });
+  const report = Report.new(ctx, { fmt: f, limits: limits, display: display, bottom: bottomPrefs, showBottom: hasQuotaStrip, plan: plan, providers: reportProviders, gptLinked: (dir) => (windowVisible ? gpt.want(dir) : gpt.peek(dir)) !== undefined, visible: () => windowVisible });
 
   function openReport() {
     layout.OpenSettings("report");

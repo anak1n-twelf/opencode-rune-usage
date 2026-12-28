@@ -1838,6 +1838,24 @@ M.new = function create(ctx, deps) {
           ),
         ]),
       );
+      options.push(
+        ui.settingsList({ key: "gu-display-plan", title: f.t("display.plan") }, [
+          ui.settingsRow(
+            { id: "plan-name", title: f.t("display.planName"), description: f.t("display.planName.description") },
+            ui.switch({
+              key: "gu-show-plan-name",
+              checked: prefs.planName === true,
+              label: f.t("display.planName"),
+              onChange: (ev) => {
+                setDisplay({ planName: ev.checked === true });
+                if (deps.plan) {
+                  deps.plan.refresh();
+                }
+              },
+            }),
+          ),
+        ]),
+      );
       // The sidebar quota rows follow the host's sidebar.footer block; when the slot was rejected,
       // only the Usage dialog settings stay visible.
       const quotaRows = [];

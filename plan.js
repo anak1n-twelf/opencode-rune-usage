@@ -2,7 +2,9 @@
 // meters, so the product comes from the Console account the workspace is signed in to
 // (`GET /api/go/status`). The token is the OpenCode account already stored by the server: read once per
 // refresh through the server, sent only to opencode.ai, never saved or logged. A failure keeps the last
-// known name, and Go when there is none.
+// known name, and Go when there is none. `/api/credential` lists every stored credential, so the lookup
+// only runs when `enabled()` says the user turned the plan name on (off by default); otherwise the
+// label stays Go and nothing is read.
 
 const Plan = {};
 
@@ -73,7 +75,7 @@ Plan.credential = function credential(payload) {
   );
 };
 
-Plan.new = function create(ctx) {
+Plan.new = function create(ctx, enabled) {
   const server = ctx.GetService("Server");
   const http = ctx.GetService("Http");
   const system = ctx.GetService("System");
@@ -99,7 +101,26 @@ Plan.new = function create(ctx) {
     return { label: label, product: product, termEndsAt: termEndsAt, updatedAt: updatedAt === 0 ? undefined : updatedAt };
   };
 
+  function on() {
+    return typeof enabled !== "function" || enabled() !== false;
+  }
+
+  function reset() {
+    if (label === "Go" && product === undefined && termEndsAt === undefined) {
+      return;
+    }
+    label = "Go";
+    product = undefined;
+    termEndsAt = undefined;
+    updatedAt = 0;
+    changed.Fire();
+  }
+
   async function read() {
+    if (!on()) {
+      reset();
+      return;
+    }
     if (loading || disposed) {
       return;
     }
@@ -149,7 +170,8 @@ Plan.new = function create(ctx) {
     await read();
   };
 
-  // The plan rarely changes, so once at start and every 30 minutes is enough.
+  // The plan rarely changes, so once at start and every 30 minutes is enough; read() does nothing
+  // while the plan name is off.
   task.spawn(async () => {
     await read();
     while (!disposed) {

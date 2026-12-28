@@ -1,6 +1,6 @@
 {
   "name": "opencode-rune-usage",
-  "version": "0.8.2",
+  "version": "0.9.0",
   "description": "Session speed, OpenCode Go, Claude and ChatGPT quota chips, and a usage report with charts inside OpenCode Rune.",
   "license": "MIT",
   "author": "anak1n-twelf",
