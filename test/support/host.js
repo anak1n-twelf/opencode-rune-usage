@@ -47,6 +47,9 @@ exports.newHost = function newHost(options) {
     dataFiles: o.dataFiles,
     locale: "en",
     resources: {},
+    pages: new Map(), // reads the host holds for the plugin
+    sessionStores: o.sessionStores ?? {},
+    peak: 0, // the most characters they held at once
     // What the server, a child process and the network answer.
     server: async () => ({ ok: false, status: 500 }),
     run: async () => ({ ok: false, stdout: "" }),
@@ -126,6 +129,16 @@ exports.newHost = function newHost(options) {
       return { ok: true };
     };
   }
+  // Events from the server.
+  const listeners = [];
+  host.connected = signal();
+  host.send = (type, data, serverId) => {
+    for (const [prefix, fn] of listeners) {
+      if (type.startsWith(prefix)) {
+        fn({ type, data, serverId: serverId ?? "local" });
+      }
+    }
+  };
   const services = {
     Sessions: { Routed: () => host.routed, Get: (id) => (host.sessions ?? {})[id] },
     Composer: { Model: () => undefined },
@@ -141,7 +154,15 @@ exports.newHost = function newHost(options) {
     Popover: { Toggle: () => {}, Close: () => {} },
     Layout: { Narrow: () => false, OpenSettings: () => {}, TogglePanel: () => {}, OpenPanel: () => {}, PanelState: () => "closed" },
     Commands: { Run: () => true },
-    Store: { Value: value },
+    Store: {
+      Value: value,
+      SessionValue: (name, initial) => ({
+        Get: (id) => host.sessionStores[name + "\n" + id] ?? initial,
+        Set: (id, next) => {
+          host.sessionStores[name + "\n" + id] = next;
+        },
+      }),
+    },
     Theme: { Resolve: () => "#112233FF", IsDark: () => true, Current: () => ({ id: "t" }) },
     Images: {
       FromSvg: (svg) => ({ svg: svg }),
@@ -156,11 +177,43 @@ exports.newHost = function newHost(options) {
     App: app,
     Server: {
       EncodeUri: encodeURIComponent,
+      Connected: host.connected,
+      OnEvent: (prefix) => ({
+        Connect: (fn) => listeners.push([prefix, fn]),
+      }),
       RequestAsync: (method, url) => {
         host.requests.push(url);
         return host.server(url);
       },
-      Resource: (url) => host.resources[url.split("?")[0]] ?? { status: "loading", generation: 0 },
+      Resource: (url, version, items) => {
+        if (items !== true) {
+          return host.resources[url.split("?")[0]] ?? { status: "loading", generation: 0 };
+        }
+        // As the host: one copy of each answer, kept until it is given back.
+        const key = url + "\n" + version;
+        if (!host.pages.has(key)) {
+          host.requests.push(url);
+          host.pages.set(key, { status: "loading", generation: 0 });
+          host.server(url).then((res) => {
+            if (!host.pages.has(key)) {
+              return;
+            }
+            const { data, ...rest } = res.json ?? {};
+            host.pages.set(key, res.ok
+              ? { status: "ready", generation: 1, json: rest, items: data.map((m) => ({ id: m.id, kind: m.type, created: m.time?.created, text: JSON.stringify(m) })) }
+              : { status: "error", error: "no", generation: 0 });
+            host.peak = Math.max(host.peak, [...host.pages.values()].reduce((n, p) => n + (p.items ?? []).reduce((k, m) => k + m.text.length, 0), 0));
+          });
+        }
+        return host.pages.get(key);
+      },
+      Invalidate: (prefix) => {
+        for (const key of [...host.pages.keys()]) {
+          if (key.startsWith(prefix)) {
+            host.pages.delete(key);
+          }
+        }
+      },
     },
     Process: {
       RunAsync: (spec) => {

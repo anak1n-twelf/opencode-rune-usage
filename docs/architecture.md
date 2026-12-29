@@ -30,7 +30,7 @@ The `.luau` tree was removed on 2026-12-08; the JavaScript tree is the only one.
 | `icons/usage.svg` | Bar icon for the Settings page and the side panel |
 
 Stores, declared in `plugin.toml`: `displayPreferences`, `sidebarQuota`, `console-link`, `console-key` (keys saved before
-0.8.0) and the `cache-*` stores with the last figures read. The Console key itself is in the host's Secrets service.
+0.8.0), `session-stats` per session and the `cache-*` stores with the last figures read. The Console key itself is in the host's Secrets service.
 
 Psychoscript's `Date` has no local time zone, so the JavaScript tree takes the local UTC offset from
 `System.UtcOffset` to start day buckets at local midnight.
@@ -38,6 +38,13 @@ Psychoscript's `Date` has no local time zone, so the JavaScript tree takes the l
 The chart image is cached. Hover does not redraw it. Hit columns follow the nearest sample: the first and last days take half a gap, the rest a full gap, which is the same split the curve uses for `(index - 1) / (count - 1)`.
 
 ## Design decisions
+
+- **Session statistics come from events.** `session.step.*` gives each step's times and tokens, without text. An event has
+  no time of its own, only the step's start, so the rest take the moment they arrive (3 to 90 ms later when measured). Do
+  not subscribe to `session.tool.success` or `session.inbox.enqueued`: they carry screenshots and attachments.
+- **Messages are read in small pages with `Server.Resource(path, version, true)` and given back with `Invalidate`.** A
+  plugin has 64 MB, two bytes a character, and going over ends its VM for good: no `catch` sees it. Do not read messages
+  with `RequestAsync`, which holds each answer twice.
 
 - **One glyph shape per provider** in compact surfaces (titlebar, session header), in a fixed order: Go is the ring,
   Claude two upright bars (5 hours, week), GPT two horizontal rails (5 hours above the week). Provider names go in the

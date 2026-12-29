@@ -4,6 +4,23 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 0.10.1 - 2026-12-29
+
+### Changed
+
+- The speed and the session statistics follow OpenCode's own step events, which carry the times and token counts, instead
+  of reading the session's messages again while it works. Messages are read only to fill a gap: the first time a session
+  is shown, a turn that ran while the app was closed, a lost connection or undone messages. The result is kept for the
+  last 50 sessions, so one nothing happened to is not read again after a restart.
+- **Tools** in the session statistics is the time spent waiting for them after the model finished. Tools that run side by
+  side count once.
+
+### Fixed
+
+- The plugin no longer stops with `Execution exceeded its memory limit` in sessions full of screenshots, where it stayed
+  dead until a reload. The reads that remain take a few messages at a time, one session at a time, sized by what they
+  weigh, and give each page back to the app once counted.
+
 ## 0.10.0 - 2026-12-29
 
 ### Added

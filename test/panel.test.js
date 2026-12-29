@@ -86,16 +86,22 @@ test("the Console history that fails to load is not asked for in a loop", async 
 test("a later turn reaches the memoized session chip", async () => {
   const host = start();
   const id = "s1";
-  host.sessions = { s1: { serverId: "local", messagesVersion: 1 } };
+  host.sessions = { s1: { id: id, serverId: "local", busy: false, updated: 1 } };
   const step = (n) => ({ id: "m" + n, type: "assistant", tokens: { output: 100 * n }, time: { created: n * 10_000, firstToken: n * 10_000 + 1000, streamed: n * 10_000 + 2000, completed: n * 10_000 + 2000 } });
-  let list = [step(1)];
+  const list = [step(1)];
   host.server = async (url) => (url.includes("/message") ? { ok: true, json: { data: [...list].reverse(), cursor: {} } } : { ok: false });
+  await host.settle("slot:stats", { sessionId: id });
+  await host.advance(100);
   await host.settle("slot:stats", { sessionId: id });
   const label = () => byKey(host.tree, "gu-stats-" + id).label;
   assert.match(label(), /"steps":1/);
-  list = [step(1), step(2)];
-  host.sessions.s1.messagesVersion = 2;
-  await host.advance(1600);
+  const tell = (type, data) => host.send("session.step." + type, { sessionID: id, assistantMessageID: "m2", ...data });
+  tell("started", { started: host.now });
+  await host.advance(1000);
+  tell("first-token");
+  await host.advance(1000);
+  tell("streamed");
+  tell("ended", { tokens: { output: 200 } });
   await host.settle("slot:stats", { sessionId: id });
   assert.match(label(), /"steps":2/);
 });

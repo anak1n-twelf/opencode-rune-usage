@@ -3,6 +3,7 @@
 ## Stays on this machine
 
 - Session statistics, Go limits and the model list are read from the OpenCode server you are already connected to.
+- For the last 50 sessions the plugin keeps each message's id, type, times and token count, never its text.
 - The report's **All** source reads Codex CLI's and Claude Code's session files on this computer and keeps only hours,
   model names and token counts. Prompts and replies are not kept, shown or sent.
 - Display preferences and the last figures read (days, model names, token counts and cost; no ids) live in the plugin

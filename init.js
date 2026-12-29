@@ -194,7 +194,7 @@ module.exports = plugin.defineWindow((ctx) => {
     if (!s) {
       return [undefined, undefined, 0];
     }
-    return statsStore.get(s.serverId, sessionId, s.messagesVersion);
+    return statsStore.get(s);
   }
 
   function countsText(stats) {
