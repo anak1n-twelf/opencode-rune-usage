@@ -26,7 +26,7 @@ The `.luau` tree was removed on 2026-12-08; the JavaScript tree is the only one.
 | `popoverlayout.js` | Width of the limits popover and when it draws one line per limit |
 | `model.js` | Small shared model helpers |
 | `util.js` | `f.t`, compact numbers, currency |
-| `locales/en.json`, `locales/es.json` | Every user-facing string |
+| `locales/en.json`, `locales/es.json`, `locales/zh.json` | Every user-facing string |
 | `icons/usage.svg` | Bar icon for the Settings page and the side panel |
 
 Stores, declared in `plugin.toml`: `displayPreferences`, `sidebarQuota`, `console-link`, `console-key` (keys saved before

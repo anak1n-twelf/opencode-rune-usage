@@ -49,7 +49,7 @@ if (!existsSync(packagePath)) {
     if (!Array.isArray(pkg.files)) {
       fail.push("package.json files must be a list");
     } else {
-      for (const required of ["plugin.toml", "locales/en.json", "locales/es.json", "icons/usage.svg"]) {
+      for (const required of ["plugin.toml", "locales/en.json", "locales/es.json", "locales/zh.json", "icons/usage.svg"]) {
         if (!pkg.files.includes(required)) fail.push(`package.json files must include ${required}`);
       }
     }
@@ -74,7 +74,7 @@ for (const file of sourceFiles(root)) {
   for (const match of src.matchAll(/(?:I18n[:.]T|f\.t)\("([^"]+)"/g)) used.add(match[1]);
 }
 
-for (const locale of ["en", "es"]) {
+for (const locale of ["en", "es", "zh"]) {
   const path = join(root, "locales", `${locale}.json`);
   if (!existsSync(path)) {
     fail.push(`locales/${locale}.json is missing`);
@@ -92,4 +92,4 @@ if (fail.length) {
   console.error(fail.join("\n"));
   process.exit(1);
 }
-console.log(`OK: manifest, entry point and ${used.size} i18n keys in en + es`);
+console.log(`OK: manifest, entry point and ${used.size} i18n keys in en + es + zh`);

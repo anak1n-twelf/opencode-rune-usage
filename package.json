@@ -30,6 +30,7 @@
     "*.js",
     "locales/en.json",
     "locales/es.json",
+    "locales/zh.json",
     "icons/usage.svg",
     "icons/gauge.svg",
     "LICENSE",
