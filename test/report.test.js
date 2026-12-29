@@ -104,12 +104,16 @@ test("disconnecting the Console removes its figures", async () => {
   assert.ok(byKey(host.tree, "gu-console-key"));
 });
 
-test("every text the code asks for is in both catalogs", () => {
+test("every text the code asks for is in every catalog", () => {
   const fs = require("node:fs");
   const path = require("node:path");
   const root = path.join(__dirname, "..");
-  const catalogs = ["en", "es"].map((id) => JSON.parse(fs.readFileSync(path.join(root, "locales", id + ".json"), "utf8")));
-  assert.deepEqual(Object.keys(catalogs[0]).sort(), Object.keys(catalogs[1]).sort());
+  const localeDir = path.join(root, "locales");
+  const catalogs = fs
+    .readdirSync(localeDir)
+    .filter((name) => name.endsWith(".json"))
+    .map((name) => JSON.parse(fs.readFileSync(path.join(localeDir, name), "utf8")));
+  for (const catalog of catalogs) assert.deepEqual(Object.keys(catalog).sort(), Object.keys(catalogs[0]).sort());
   for (const file of fs.readdirSync(root).filter((name) => name.endsWith(".js"))) {
     for (const [, key] of fs.readFileSync(path.join(root, file), "utf8").matchAll(/f\.t\("([\w.]+)"[,)]/g)) {
       assert.ok(key in catalogs[0] || key + ".other" in catalogs[0], file + ": " + key);

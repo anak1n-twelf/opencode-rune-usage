@@ -173,7 +173,7 @@ https://opencode.ai/console/api/v2/usage/export
 node scripts/check.mjs
 ```
 
-That checks the manifest, the entry point, `icons/usage.svg`, and that every `f.t("…")` key in the JavaScript sources exists in `locales/en.json` and `locales/es.json`. `node --test test/*.test.js` runs the plugin's tests against a stand-in host: report and panel redraws, session statistics, Console key storage, session-file scans and Codex's launch. The file-scan and Codex tests need Windows and PowerShell. Also point Rune at the folder with `--plugin-dir`, or use the profile junction, and look at the app.
+That checks the manifest, the entry point, `icons/usage.svg`, and that every `f.t("…")` key in the JavaScript sources exists in every locale (`en`, `es` and `zh`). `node --test test/*.test.js` runs the plugin's tests against a stand-in host: report and panel redraws, session statistics, Console key storage, session-file scans and Codex's launch. The file-scan and Codex tests need Windows and PowerShell. Also point Rune at the folder with `--plugin-dir`, or use the profile junction, and look at the app.
 
 ## Documentation
 
