@@ -4,6 +4,15 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 0.10.0 - 2026-12-29
+
+### Added
+
+- Simplified Chinese (`zh`) catalog (`locales/zh.json`), used by the Simplified Chinese interface (zh-Hans). It has
+  the same 287 keys and `{{placeholder}}` names as the English catalog. Thanks to @rhysdawn.
+- The package `files`, `scripts/check.mjs`, the locale test and the docs now cover every catalog under `locales/`
+  instead of only `en` and `es`.
+
 ## 0.9.0 - 2026-12-28
 
 ### Changed
