@@ -67,7 +67,7 @@ module.exports = plugin.defineWindow((ctx) => {
 
   const limits = Limits.new(ctx);
   // Off by default: the plan name reads the server's OpenCode account connection, which lists every stored credential.
-  const plan = Plan.new(ctx, () => display.Get().planName === true);
+  const plan = Plan.new(ctx, () => display.Get().planName === true, () => activeDirectory() ?? "");
   const claude = Claude.new(ctx);
   const gpt = GPT.new(ctx);
   const statsStore = SS.newStore(ctx);
@@ -183,6 +183,23 @@ module.exports = plugin.defineWindow((ctx) => {
   function routedDir() {
     const routed = sessions.Routed();
     return routed ? routed.directory ?? undefined : undefined;
+  }
+
+  // Home and Draft routes have no routed session; read the route directory, then the composer's, then the routed session.
+  function activeDirectory() {
+    if (app && typeof app.Route === "function") {
+      const route = app.Route();
+      if (route && typeof route.directory === "string" && route.directory !== "") {
+        return route.directory;
+      }
+    }
+    if (composer && typeof composer.Directory === "function") {
+      const dir = composer.Directory();
+      if (typeof dir === "string" && dir !== "") {
+        return dir;
+      }
+    }
+    return routedDir();
   }
 
   // -------------------------------------------------------------------------------------------------------------

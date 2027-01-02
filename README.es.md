@@ -33,6 +33,7 @@ La app ya incluye un plugin que se llama **Usage**. Ese solo abre el diálogo **
 - **Cuota lateral y píldora**: bloque de cuota en el pie oficial de la barra lateral y píldora compacta en el extremo de la barra de título, visible fuera de sesión.
 - **Exportar CSV** en las acciones del informe: escribe los tramos del informe actual en la carpeta de datos del plugin y muestra el archivo.
 - **Console opcional.** Una clave de lectura de uso se comprueba una vez, se guarda en el almacén de credenciales del sistema y solo se envía a `opencode.ai`.
+- **Cuota con clave API de OpenCode.** Si el servidor no devuelve los límites de Go porque la conexión activa de OpenCode es una clave API, el plugin lee esa clave en memoria del servidor local (`/api/credential` lista todas las credenciales guardadas, pero solo se usa la clave activa de OpenCode) y solo consulta los endpoints de Go y Console de `opencode.ai`. El id de espacio de trabajo sale de las cabeceras del proveedor (`/api/provider`) cuando está disponible; sin él se omite la etiqueta del espacio y los presupuestos se piden igualmente sin esa cabecera. Nunca guarda ni registra la clave.
 
 ## Instalación
 

@@ -4,6 +4,11 @@
 // Renders call `want(dir, interval)`: it never awaits, it only records that something on screen shows the reading.
 // One background loop refreshes readings that were wanted recently and are older than their interval. Renders run
 // only while shown and our signal re-runs them after each refresh, so polling stops by itself once nothing shows it.
+//
+// The server answers `data: null` for an active OpenCode API key connection (key credentials have no metadata
+// orgID). The reading then falls back to keylimits.js, which asks opencode.ai directly with that key.
+
+const KeyLimits = require("./keylimits");
 
 const SLOW = 120; // seconds: the header chip and the bottom strip
 const FAST = 30; // seconds: the open report
@@ -32,6 +37,12 @@ function isTable(value) {
 Limits.new = function create(ctx) {
   const server = ctx.GetService("Server");
   const system = ctx.GetService("System");
+  let http;
+  try {
+    http = ctx.GetService("Http");
+  } catch (err) {
+    http = undefined;
+  }
   const changed = ctx.CreateSignal();
   const entries = {};
   let disposed = false;
@@ -99,35 +110,77 @@ Limits.new = function create(ctx) {
     if (dir !== "") {
       path += "?location%5Bdirectory%5D=" + server.EncodeUri(dir);
     }
-    let ok = true;
-    let res = undefined;
     try {
-      res = await server.RequestAsync("GET", path);
-    } catch (err) {
-      ok = false;
+      let ok = true;
+      let res = undefined;
+      try {
+        res = await server.RequestAsync("GET", path);
+      } catch (err) {
+        ok = false;
+      }
+      let info;
+      let error;
+      let status;
+      let stop = false;
+      if (ok && res.ok && isTable(res.json)) {
+        status = res.status;
+        if (res.json.data !== null) {
+          info = res.json.data;
+        } else {
+          if (disposed) {
+            return;
+          }
+          let fallback;
+          try {
+            fallback = await KeyLimits.read(server, http, dir);
+          } catch (err) {
+            // Never leave the entry stuck loading or expose an exception message.
+            fallback = { applicable: true, ok: false, error: "invalid", status: 0 };
+          }
+          if (disposed) {
+            return;
+          }
+          if (fallback.applicable && fallback.ok) {
+            info = fallback.info;
+          } else if (fallback.applicable) {
+            error = fallback.error;
+            status = fallback.status ?? 0;
+          } else {
+            info = null;
+          }
+        }
+      } else {
+        error = ok ? res.error ?? String(res.status) : "request";
+        status = ok ? res.status : 0;
+        stop = ok && res.status === 404;
+      }
+      if (disposed) {
+        return;
+      }
+      if (error === undefined) {
+        e.info = info;
+        e.error = undefined;
+        e.status = status;
+        e.updatedAt = system.Now();
+        e.errorAt = undefined;
+        e.backoff = undefined;
+        e.stopped = false;
+      } else {
+        e.error = error;
+        e.status = status;
+        // Keep the last good reading; a failure is retried with an exponential backoff.
+        e.updatedAt = e.updatedAt ?? system.Now();
+        e.errorAt = system.Now();
+        e.backoff = e.backoff === undefined ? BACKOFF_BASE : Math.min(e.backoff * 2, BACKOFF_MAX);
+        if (stop) {
+          e.stopped = true;
+        }
+      }
+    } finally {
+      e.loading = false;
     }
-    e.loading = false;
     if (disposed) {
       return;
-    }
-    if (ok && res.ok && isTable(res.json)) {
-      e.info = res.json.data;
-      e.error = undefined;
-      e.status = res.status;
-      e.updatedAt = system.Now();
-      e.errorAt = undefined;
-      e.backoff = undefined;
-      e.stopped = false;
-    } else {
-      e.error = ok ? res.error ?? String(res.status) : "request";
-      e.status = ok ? res.status : 0;
-      // Keep the last good reading; a failure is retried with an exponential backoff.
-      e.updatedAt = e.updatedAt ?? system.Now();
-      e.errorAt = system.Now();
-      e.backoff = e.backoff === undefined ? BACKOFF_BASE : Math.min(e.backoff * 2, BACKOFF_MAX);
-      if (ok && res.status === 404) {
-        e.stopped = true;
-      }
     }
     changed.Fire();
     if (e.again) {

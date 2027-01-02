@@ -24,7 +24,7 @@ Go usage+ is the usage plugin for [OpenCode (Rune)](https://github.com/anomalyco
 Rune already ships a built-in plugin named **Usage**. That one is only the **View usage** dialog: three Go windows and Console budgets. This repository is the other plugin, **Go usage+** (`id = "go-usage"`). Leave the built-in on if you want that dialog. This plugin does not replace it.
 
 - **Native UI.** `ui.*` nodes and host services. No DOM, CSS, web view or second window.
-- **Local first.** Session stats and Go limits come from the OpenCode server on your machine.
+- **Local first.** Session stats and Go limits come from the OpenCode server on your machine. If the server has no limits for an API-key OpenCode connection, the plugin reads that key in memory and calls only `opencode.ai` for the same Go windows and budgets (the workspace id comes from provider headers when available; without it the workspace label is omitted and budgets are still requested without an org header).
 - **Claude and ChatGPT limits, the official way.** Shown only when you connect Claude Agent or ChatGPT in OpenCode. Your own Claude Code and Codex CLI report them; the plugin never opens a login file or sees a token.
 - **Console is opt-in.** A usage-read API key is checked once, then kept in the system's credential store, and is sent only to `opencode.ai`.
 
@@ -144,7 +144,7 @@ If anything fails, stop and show me the error.
 
 ## Privacy and security
 
-- Local stats and Go limits are read from the OpenCode server on this machine (`/api/experimental/session/stats`, `/api/experimental/usage/limits`, session messages, the model list).
+- Local stats and Go limits are read from the OpenCode server on this machine (`/api/experimental/session/stats`, `/api/experimental/usage/limits`, session messages, the model list). When the limits endpoint is empty because the active OpenCode connection is an API key, the plugin reads that key in memory from `/api/credential` (which lists every stored credential; only the active OpenCode key is used), resolves the workspace id from `/api/provider` when available, and calls only `https://opencode.ai`'s Go/Console endpoints; it is never stored or logged.
 - Claude and ChatGPT limits come from the Claude Code and Codex CLI installed on this computer, which use their own sign-ins. This is not an Anthropic or OpenAI product, and their terms apply to your accounts.
 - The Console key, if you connect one, is kept in the system's credential store (Windows Credential Manager, macOS Keychain or Linux Secret Service) and sent only to `https://opencode.ai`. It is not in this repository and not written to logs.
 - No account ids, session titles or personal paths are committed here.
@@ -165,7 +165,7 @@ Settings → Usage              OpenCode server (local)
 https://opencode.ai/console/api/v2/usage/export
 ```
 
-`init.js` registers the header chips, the Settings page, the side panel and the commands. `report.js` draws the report. `chart.js` builds the area chart. `console.js` reads the export. `limits.js` reads the Go windows; `claude.js` and `gpt.js` ask Claude Code and Codex CLI for theirs.
+`init.js` registers the header chips, the Settings page, the side panel and the commands. `report.js` draws the report. `chart.js` builds the area chart. `console.js` reads the export. `limits.js` reads the Go windows (`keylimits.js` is the API-key fallback); `claude.js` and `gpt.js` ask Claude Code and Codex CLI for theirs.
 
 ## Development
 

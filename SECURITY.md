@@ -32,8 +32,9 @@ not include exploit details, keys or personal data.
 ## What is in scope
 
 - Reading or exposing Console credentials, login tokens or session content from disk or logs.
-- Sending limit data to a host other than the connected local OpenCode server or the workspace usage
-  URL returned by that server.
+- Sending limit data or credentials to a host other than the connected local OpenCode server, the
+  documented `opencode.ai` endpoints (Go usage, Console budgets, Go plan status and Console usage
+  export), or the workspace usage URL returned by that server.
 - Injection through server responses, workspace names, model names or `I18n` placeholders.
 - Escalation from the plugin into host capabilities beyond its manifest.
 
