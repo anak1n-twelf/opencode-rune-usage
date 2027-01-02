@@ -20,9 +20,11 @@ Go usage+ (`id = "go-usage"`) adds three surfaces. The built-in **Usage** plugin
 Registered on `session.header`:
 
 - Statistics chip: turns, steps, recent step speed and a tiny sparkline; its tooltip repeats the turn figures. Popover: a turn card with recent speed (big figure and sparkline), turn average TPS, turn output tokens and peak step speed, followed by LLM time, tool time, average time to first token, whole session TPS and the turn/step counts.
-- Go chip: ring for the tighter of the 5-hour and weekly windows, monthly share in the centre, label from the chosen window. With **Show plan name** on, the Go chip and the sidebar block title use the plan name from the Console account (Go, Go Plus or Go Teams); off by default, and Go is the fallback.
+- Go chip: ring for the tighter of the 5-hour and weekly windows, monthly share in the centre, label from the chosen window. With **Show plan name** on, the Go chip and the sidebar block title use the plan name from the Console account (Go, Go Plus or Go Teams), for an OAuth account or an API key; off by default, and Go is the fallback.
 
 A sidebar quota block is registered only where the host has `sidebar.footer` or the older bottom strip. The official 1.15 app has neither, so that block stays off and its setting is hidden.
+
+When the server returns no Go limits because the active OpenCode connection is an API key, the chip, sidebar block, titlebar pill, panel and report read the same Go windows and Console budgets directly from `opencode.ai` with that key (in memory; never stored or logged). The workspace id comes from the provider config headers when available; without it the workspace label/URL are omitted and both endpoints are still requested without an org header. A 403 from budgets means no budgets; a 403 from Go means no Go windows in this workspace. The built-in Usage dialog and Settings meter still use the server endpoint.
 
 ## Claude limits
 
