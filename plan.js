@@ -1,10 +1,10 @@
 // The OpenCode Go plan name: Go, Go Plus or Go Teams. The server's usage limits payload carries only the
 // meters, so the product comes from the Console account the workspace is signed in to
-// (`GET /api/go/status`). The token is the OpenCode account already stored by the server: read once per
-// refresh through the server, sent only to opencode.ai, never saved or logged. A failure keeps the last
-// known name, and Go when there is none. `/api/credential` lists every stored credential, so the lookup
-// only runs when `enabled()` says the user turned the plan name on (off by default); otherwise the
-// label stays Go and nothing is read.
+// (`GET /api/go/status`). The token is the OpenCode account already stored by the server (OAuth access
+// token or API key): read once per refresh through the server, sent only to opencode.ai, never saved
+// or logged. A failure keeps the last known name, and Go when there is none. `/api/credential` lists
+// every stored credential, so the lookup only runs when `enabled()` says the user turned the plan
+// name on (off by default); otherwise the label stays Go and nothing is read.
 
 const Plan = {};
 
@@ -87,18 +87,25 @@ Plan.validOrgID = function validOrgID(value) {
   return trimmed;
 };
 
-// The active OpenCode account connection from /api/credential's list.
+// The secret an OpenCode credential carries: an OAuth access token or an API key, when present.
+Plan.token = function token(cred) {
+  const value = cred && typeof cred === "object" ? cred.value : undefined;
+  if (!value || typeof value !== "object") {
+    return undefined;
+  }
+  if (value.type === "oauth" && typeof value.access === "string" && value.access !== "") {
+    return value.access;
+  }
+  if (value.type === "key" && typeof value.key === "string" && value.key !== "") {
+    return value.key;
+  }
+  return undefined;
+};
+
+// The active OpenCode account connection from /api/credential's list (OAuth or API key).
 Plan.credential = function credential(payload) {
-  const list = Array.isArray(payload) ? payload : payload && Array.isArray(payload.data) ? payload.data : [];
-  return list.find(
-    (c) =>
-      c &&
-      c.integrationID === "opencode" &&
-      c.active !== false &&
-      c.value &&
-      c.value.type === "oauth" &&
-      typeof c.value.access === "string" &&
-      c.value.access !== "",
+  return payloadList(payload).find(
+    (c) => c && c.integrationID === "opencode" && c.active === true && Plan.token(c) !== undefined,
   );
 };
 
@@ -142,7 +149,12 @@ Plan.rawOrgID = function rawOrgID(payload) {
   return undefined;
 };
 
-Plan.new = function create(ctx, enabled) {
+// The workspace id OpenCode puts in the provider config headers (`x-opencode-org-id`).
+Plan.orgID = function orgID(payload) {
+  return Plan.validOrgID(Plan.rawOrgID(payload));
+};
+
+Plan.new = function create(ctx, enabled, directory) {
   const server = ctx.GetService("Server");
   const http = ctx.GetService("Http");
   const system = ctx.GetService("System");
@@ -201,14 +213,48 @@ Plan.new = function create(ctx, enabled) {
       if (!cred) {
         return;
       }
+      const token = Plan.token(cred);
+      if (token === undefined || !Plan.validKey(token)) {
+        return;
+      }
       const meta = cred.value.metadata && typeof cred.value.metadata === "object" ? cred.value.metadata : {};
       const base = Plan.consoleBase(meta);
       if (base === undefined) {
         return;
       }
-      const headers = { Authorization: "Bearer " + cred.value.access, Accept: "application/json" };
-      if (typeof meta.orgID === "string" && meta.orgID !== "") {
-        headers["x-org-id"] = meta.orgID;
+      let orgID = Plan.validOrgID(meta.orgID);
+      if (orgID === undefined) {
+        // API keys carry no metadata.orgID; the provider config headers name the workspace.
+        let providerPath = "/api/provider";
+        let dir;
+        if (typeof directory === "function") {
+          try {
+            dir = directory();
+          } catch (err) {
+            dir = undefined;
+          }
+        } else if (typeof directory === "string") {
+          dir = directory;
+        }
+        if (typeof dir === "string" && dir !== "") {
+          const encode = typeof server.EncodeUri === "function" ? server.EncodeUri.bind(server) : encodeURIComponent;
+          providerPath += "?location%5Bdirectory%5D=" + encode(dir);
+        }
+        try {
+          const providers = await server.RequestAsync("GET", providerPath);
+          if (disposed) {
+            return;
+          }
+          if (providers && providers.ok) {
+            orgID = Plan.orgID(providers.json);
+          }
+        } catch (err) {
+          // Keep going without the workspace header.
+        }
+      }
+      const headers = { Authorization: "Bearer " + token, Accept: "application/json" };
+      if (orgID !== undefined) {
+        headers["x-org-id"] = orgID;
       }
       const answer = await http.FetchAsync({ url: base + "/api/go/status", headers: headers, timeout: 20 });
       if (disposed || !answer || !answer.ok) {
