@@ -60,6 +60,33 @@ Plan.consoleBase = function consoleBase(meta) {
   return trimmed;
 };
 
+function payloadList(payload) {
+  return Array.isArray(payload) ? payload : payload && Array.isArray(payload.data) ? payload.data : [];
+}
+
+const TOKEN_RE = /^[\x21-\x7E]+$/;
+const ORGID_RE = /^[A-Za-z0-9._-]+$/;
+const CONTROL_RE = /[\x00-\x1F\x7F]/;
+const MAX_TOKEN = 4096;
+const MAX_ORGID = 256;
+
+// A credential secret must be a short printable-ASCII token: no whitespace, controls or CR/LF in a header.
+Plan.validKey = function validKey(value) {
+  return typeof value === "string" && value.length > 0 && value.length <= MAX_TOKEN && TOKEN_RE.test(value);
+};
+
+// A workspace id from headers or metadata: trimmed, bounded token chars, never control characters.
+Plan.validOrgID = function validOrgID(value) {
+  if (typeof value !== "string" || value.length > MAX_ORGID * 2 || CONTROL_RE.test(value)) {
+    return undefined;
+  }
+  const trimmed = value.trim();
+  if (trimmed.length === 0 || trimmed.length > MAX_ORGID || !ORGID_RE.test(trimmed)) {
+    return undefined;
+  }
+  return trimmed;
+};
+
 // The active OpenCode account connection from /api/credential's list.
 Plan.credential = function credential(payload) {
   const list = Array.isArray(payload) ? payload : payload && Array.isArray(payload.data) ? payload.data : [];
@@ -73,6 +100,46 @@ Plan.credential = function credential(payload) {
       typeof c.value.access === "string" &&
       c.value.access !== "",
   );
+};
+
+// The active OpenCode API key connection, if there is one. Key credentials carry no metadata.orgID.
+Plan.keyCredential = function keyCredential(payload) {
+  return payloadList(payload).find(
+    (c) =>
+      c &&
+      c.integrationID === "opencode" &&
+      c.active === true &&
+      c.value &&
+      c.value.type === "key" &&
+      typeof c.value.key === "string" &&
+      c.value.key !== "",
+  );
+};
+
+// The raw `x-opencode-org-id` value from the provider config headers, before validation.
+Plan.rawOrgID = function rawOrgID(payload) {
+  for (const provider of payloadList(payload)) {
+    if (!provider || typeof provider !== "object") {
+      continue;
+    }
+    if (provider.id !== "opencode" && provider.id !== "opencode-go" && provider.integrationID !== "opencode") {
+      continue;
+    }
+    const headers = provider.headers && typeof provider.headers === "object" ? provider.headers : undefined;
+    if (!headers) {
+      continue;
+    }
+    for (const [name, value] of Object.entries(headers)) {
+      if (
+        name.toLowerCase() === "x-opencode-org-id" &&
+        typeof value === "string" &&
+        value.trim() !== ""
+      ) {
+        return value;
+      }
+    }
+  }
+  return undefined;
 };
 
 Plan.new = function create(ctx, enabled) {
