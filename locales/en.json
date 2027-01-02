@@ -39,7 +39,7 @@
   "display.showQuotaChip.description": "The Go quota ring and percentage in a session's header.",
   "display.titlebar": "Title bar",
   "display.showQuotaTitlebar": "Show quota in the title bar (experimental)",
-  "display.showQuotaTitlebar.description": "The compact quota pill at the end of the title bar, visible outside a session too. It may be empty after a restart until you open or close the sidebar.",
+  "display.showQuotaTitlebar.description": "The compact quota pill at the end of the title bar, visible outside a session too. It appears when there is quota data to show.",
   "display.chipShows": "Chip shows",
   "display.chipShows.description": "The ring, its centre and the number: the share used, or the share left.",
   "display.number.description": "Which window the number reads. The ring is the tighter of 5-hour and weekly; its centre is the month.",

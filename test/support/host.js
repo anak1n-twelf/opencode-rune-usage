@@ -49,6 +49,8 @@ exports.newHost = function newHost(options) {
     resources: {},
     pages: new Map(), // reads the host holds for the plugin
     sessionStores: o.sessionStores ?? {},
+    route: o.route !== undefined ? o.route : { kind: "home", directory: undefined },
+    composerDirectory: o.composerDirectory ?? "",
     peak: 0, // the most characters they held at once
     // What the server, a child process and the network answer.
     server: async () => ({ ok: false, status: 500 }),
@@ -120,7 +122,17 @@ exports.newHost = function newHost(options) {
   let ids = 0;
   const visibility = signal();
   host.visibility = visibility;
-  const app = { Platform: "windows", VisibilityChanged: visibility };
+  host.routeChanged = signal();
+  host.setRoute = (route) => {
+    host.route = route;
+    host.routeChanged.Fire(route);
+  };
+  const app = {
+    Platform: "windows",
+    VisibilityChanged: visibility,
+    Route: () => host.route,
+    RouteChanged: host.routeChanged,
+  };
   if (host.dataFiles) {
     const files = host.dataFiles;
     app.ReadDataFileAsync = async (name) => (name in files ? { ok: true, content: files[name] } : { ok: false, status: 404 });
@@ -132,6 +144,7 @@ exports.newHost = function newHost(options) {
   // Events from the server.
   const listeners = [];
   host.connected = signal();
+  host.routedChanged = signal();
   host.send = (type, data, serverId) => {
     for (const [prefix, fn] of listeners) {
       if (type.startsWith(prefix)) {
@@ -140,8 +153,8 @@ exports.newHost = function newHost(options) {
     }
   };
   const services = {
-    Sessions: { Routed: () => host.routed, Get: (id) => (host.sessions ?? {})[id] },
-    Composer: { Model: () => undefined },
+    Sessions: { Routed: () => host.routed, Get: (id) => (host.sessions ?? {})[id], RoutedChanged: host.routedChanged },
+    Composer: { Model: () => undefined, Directory: () => host.composerDirectory },
     System: {
       Now: () => host.now,
       UtcOffset: () => {
@@ -241,7 +254,16 @@ exports.newHost = function newHost(options) {
     },
   };
   const add = (kind) => (spec) => {
-    host.contributions[kind + ":" + spec.id] = spec;
+    const key = kind + ":" + spec.id;
+    host.contributions[key] = spec;
+    return {
+      Refresh: () => {},
+      Withdraw: () => {
+        if (host.contributions[key] === spec) {
+          delete host.contributions[key];
+        }
+      },
+    };
   };
   host.disposing = signal();
   host.ctx = {

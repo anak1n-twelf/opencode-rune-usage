@@ -985,40 +985,83 @@ module.exports = plugin.defineWindow((ctx) => {
   // The compact quota pill at the titlebar's end stays visible outside a session too. Reuses the
   // header chip render in its compact form, using the slot's workspace folder, and follows its own
   // visibility switch instead of the session-header quota chip's.
-  ctx.AddSlot({
-    id: "quota-titlebar",
-    at: "titlebar.end",
-    render: (view, props) => {
-      const _ = display.Version();
-      if (!model.prefShown(display.Get(), "showQuotaTitlebar")) {
-        return undefined;
+  //
+  // Rune 2.7.0 reserves a 36pt titlebar row whenever a running plugin has any `titlebar.end` slot,
+  // even one that draws nothing. Add the slot only while the pill has figures to draw and its
+  // switch is on, and withdraw it otherwise; adding or withdrawing bumps the host's contribution
+  // epoch, so the row and the pill come and go live. `Withdraw` reloads `c.slots` on the host, so a
+  // withdrawn slot no longer reserves the row.
+  let titlebarSlot;
+  // The slot props carry `active_context()`'s directory: Home's selected project, a draft's
+  // folder or a session's folder. `Sessions.Routed()` is null on Home and Draft, so read
+  // `App.Route()` (Rune 1.22+) first, then the composer's directory, then the routed session.
+  function titlebarDir() {
+    if (app && typeof app.Route === "function") {
+      const route = app.Route();
+      if (route && typeof route.directory === "string" && route.directory !== "") {
+        return route.directory;
       }
-      return renderQuotaChipView(view, { directory: props.directory, sessionId: props.sessionId }, true, true);
-    },
-  });
-  // Rune caches the whole titlebar as one region and rebuilds it only when its inputs change: the
-  // theme, zoom, the sidebar opening or closing, and what the titlebar items of plugins read in
-  // `show`. What a `titlebar.end` slot reads is not among them, so the pill drawn at start (before
-  // the first reading) stayed until the sidebar was toggled. This item is never shown: its `show`
-  // reads what the pill reads, which puts those signals among the titlebar's inputs, so a new
-  // reading rebuilds the titlebar and the slot with it. `alwaysInTitlebar` keeps it a titlebar
-  // input in the sidebar layout too.
-  try {
-    ctx.AddTitlebarItem({
-      id: "quota-refresh",
-      alwaysInTitlebar: true,
-      show: () => {
-        const _ = limits.changed.Version() + clock.Version() + display.Version();
-        if (windowVisible) {
-          limits.want(routedDir(), Limits.SLOW);
-        }
-        claudeFor(routedDir(), system.Now());
-        return undefined;
-      },
-    });
-  } catch (err) {
-    // Host without titlebar items: the pill still shows after the titlebar's next rebuild.
+    }
+    if (composer && typeof composer.Directory === "function") {
+      const dir = composer.Directory();
+      if (typeof dir === "string" && dir !== "") {
+        return dir;
+      }
+    }
+    return routedDir();
   }
+  function syncTitlebarSlot() {
+    if (disposed) {
+      return;
+    }
+    const dir = titlebarDir();
+    const now = system.Now();
+    const prefs = display.Get();
+    let show = false;
+    if (model.prefShown(prefs, "showQuotaTitlebar")) {
+      const entry = windowVisible ? limits.want(dir, Limits.SLOW) : limits.peek(dir);
+      const goWindows = model.viewWindows(entry.info, now);
+      const [, claudeWindows] = claudeFor(dir, now);
+      // Same provider choice as the pill: Go unless only Claude has windows. Without a tight
+      // (5-hour/weekly) window there is no glyph to draw, only the empty ring.
+      const windows = claudeWindows.length > 0 && goWindows.length === 0 ? claudeWindows : goWindows;
+      show = model.chipReadings(windows)[0] !== undefined;
+    }
+    if (show && !titlebarSlot) {
+      try {
+        titlebarSlot = ctx.AddSlot({
+          id: "quota-titlebar",
+          at: "titlebar.end",
+          render: (view, props) => {
+            const _ = display.Version();
+            if (!model.prefShown(display.Get(), "showQuotaTitlebar")) {
+              return undefined;
+            }
+            return renderQuotaChipView(view, { directory: props.directory, sessionId: props.sessionId }, true, true);
+          },
+        });
+      } catch (err) {
+        // Host without titlebar.end: leave the pill out.
+      }
+    } else if (!show && titlebarSlot) {
+      if (typeof titlebarSlot.Withdraw === "function") {
+        titlebarSlot.Withdraw();
+        titlebarSlot = undefined;
+      }
+    }
+  }
+  display.Changed.Connect(syncTitlebarSlot);
+  limits.changed.Connect(syncTitlebarSlot);
+  claude.changed.Connect(syncTitlebarSlot);
+  clock.Connect(syncTitlebarSlot);
+  if (app && app.RouteChanged && typeof app.RouteChanged.Connect === "function") {
+    app.RouteChanged.Connect(syncTitlebarSlot);
+  }
+  if (sessions.RoutedChanged && typeof sessions.RoutedChanged.Connect === "function") {
+    sessions.RoutedChanged.Connect(syncTitlebarSlot);
+  }
+  // Next tick, after setup, so a window already hidden does not start a read.
+  task.defer(syncTitlebarSlot);
   ctx.AddPopover({ id: "stats", title: f.t("stats.title"), width: 320, render: renderStatsPopover });
   ctx.AddPopover({ id: "quota", title: f.t("section.limits"), width: PopoverLayout.WIDTH, render: renderQuotaPopover });
 

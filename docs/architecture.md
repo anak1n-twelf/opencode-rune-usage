@@ -60,5 +60,7 @@ The chart image is cached. Hover does not redraw it. Hit columns follow the near
   happens every ten minutes while shown, or on Refresh.
 - **Codex has its own sign-in.** When OpenCode and Codex both say whose account they hold and they differ, no figures are
   shown; when OpenCode does not say, it cannot be checked. `resetsAt` is in epoch seconds and `windowDurationMins` in minutes.
-- **Titlebar redraw with side tabs:** the setting is marked "(experimental)" in every locale. Do not resume work on the
-  redraw unless asked.
+- **The titlebar pill is conditional, not permanent.** Rune 2.7.0 reserves a 36 pt titlebar row whenever a running
+  plugin contributes a `titlebar.end` slot or an `alwaysInTitlebar` titlebar item, even one that draws nothing. Add
+  and withdraw the slot with the quota data and the option; do not add a hidden `alwaysInTitlebar` item to force
+  redraws. The setting is marked "(experimental)" in every locale.

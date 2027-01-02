@@ -108,7 +108,14 @@ test("a later turn reaches the memoized session chip", async () => {
 
 test("the glyphs drawn are released with the plugin", async () => {
   const host = start();
-  host.render("slot:quota-titlebar");
+  host.server = async (url) => (url.startsWith("/api/experimental/usage/limits")
+    ? { ok: true, status: 200, json: { data: { go: { rolling: { percent: 40, resetsAt: host.now + 3_600_000 } } } } }
+    : { ok: false, status: 500 });
+  // The shell's first render asks for the limits; a reading brings the titlebar slot.
+  host.render("slot:sidebar");
+  await host.flush();
+  assert.ok(host.contributions["slot:quota-titlebar"]);
+  host.render("slot:quota-titlebar", { directory: "" });
   host.disposing.Fire();
   assert.ok(host.released.length > 0);
 });

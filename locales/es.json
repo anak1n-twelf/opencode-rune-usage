@@ -39,7 +39,7 @@
   "display.showQuotaChip.description": "El anillo de cuota de Go y su porcentaje en la cabecera de la sesión.",
   "display.titlebar": "Barra de título",
   "display.showQuotaTitlebar": "Mostrar cuota en la barra de título (experimental)",
-  "display.showQuotaTitlebar.description": "La píldora compacta de cuota al final de la barra de título, visible también fuera de una sesión. Puede salir vacía tras reiniciar, hasta que abras o cierres la barra lateral.",
+  "display.showQuotaTitlebar.description": "La píldora compacta de cuota al final de la barra de título, visible también fuera de una sesión. Aparece cuando hay datos de cuota que mostrar.",
   "display.chipShows": "El chip muestra",
   "display.chipShows.description": "El anillo, su centro y el número: lo usado o lo restante.",
   "display.number.description": "De qué ventana es el número. El anillo es la más ajustada entre 5 h y semanal; su centro es la mensual.",
