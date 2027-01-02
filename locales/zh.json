@@ -39,7 +39,7 @@
   "display.showQuotaChip.description": "会话顶栏中的 Go 额度圆环和百分比。",
   "display.titlebar": "标题栏",
   "display.showQuotaTitlebar": "在标题栏显示额度（实验性）",
-  "display.showQuotaTitlebar.description": "标题栏末端的紧凑额度标签，在会话外也可见。重启后可能为空，切换一次侧边栏后恢复。",
+  "display.showQuotaTitlebar.description": "标题栏末端的紧凑额度标签，在会话外也可见。有可显示的额度数据时才会出现。",
   "display.chipShows": "标签显示",
   "display.chipShows.description": "圆环、圆心和数字均显示已用比例或剩余比例。",
   "display.number.description": "数字读取哪个时间窗口。圆环取 5 小时与每周中使用比例较高的一项，圆心显示月度比例。",

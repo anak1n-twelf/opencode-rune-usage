@@ -1895,9 +1895,7 @@ M.new = function create(ctx, deps) {
             key: "gu-open-builtin",
             text: f.t("chip.details"),
             size: "small",
-            onPress: () => {
-              commands.Run("usage.view");
-            },
+            onPress: openBuiltinUsage,
           }),
         ),
       );
@@ -1968,6 +1966,23 @@ M.new = function create(ctx, deps) {
       }
     } catch (err) {
       // The file could not be written: leave the report as it is.
+    }
+  }
+
+  // The built-in Usage dialog. A host may deny a plugin this command by throwing (Rune 2.7.0);
+  // then open the workspace's Console page when the reading names one.
+  function openBuiltinUsage() {
+    try {
+      if (commands.Run("usage.view")) {
+        return;
+      }
+    } catch (err) {
+      // Denied by the host: fall back to the Console page below.
+    }
+    const entry = limits.peek(directory());
+    const url = isTable(entry.info) && isTable(entry.info.workspace) ? entry.info.workspace.usageURL : undefined;
+    if (typeof url === "string") {
+      system.OpenExternal(url);
     }
   }
 
