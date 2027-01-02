@@ -173,6 +173,19 @@ module.exports = plugin.defineWindow((ctx) => {
     layout.OpenSettings("report");
   }
 
+  // The built-in Usage dialog when the host allows a plugin to run it; Rune 2.7.0 denies the
+  // cross-plugin command by throwing, so fall back to this plugin's report page.
+  function openUsageDetails() {
+    try {
+      if (commands.Run("usage.view")) {
+        return;
+      }
+    } catch (err) {
+      // Denied by the host: open the report below.
+    }
+    openReport();
+  }
+
   function refreshQuota() {
     const dir = routedDir() ?? "";
     task.spawn(async () => {
@@ -863,9 +876,7 @@ module.exports = plugin.defineWindow((ctx) => {
             onPress: () => {
               popover.Close();
               // The built-in Usage plugin's dialog: the full allowance and budgets.
-              if (!commands.Run("usage.view")) {
-                openReport();
-              }
+              openUsageDetails();
             },
           }),
           ui.button({
@@ -1727,9 +1738,7 @@ module.exports = plugin.defineWindow((ctx) => {
           text: f.t("chip.details"),
           variant: "ghost",
           size: "small",
-          onPress: () => {
-            commands.Run("usage.view");
-          },
+          onPress: openUsageDetails,
         }),
       ]),
     );
